@@ -1,36 +1,134 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MIURA
 
-## Getting Started
+**Super Dados & IA para contabilistas angolanos.**
 
-First, run the development server:
+O contabilista envia as facturas de compras e vendas já organizadas. O MIURA lê, valida e classifica cada documento e prepara o trabalho contabilístico. O contabilista revê, corrige e aprova. No fim exporta mapas em Excel prontos para lançar no Primavera.
+
+O MIURA não substitui o contabilista: automatiza o trabalho repetitivo que vem depois de os documentos estarem organizados.
+
+> O contexto completo do produto, as regras de negócio e as decisões técnicas estão em [CLAUDE.md](CLAUDE.md). Leia-o antes de qualquer alteração.
+
+## Estado actual
+
+Este repositório tem o **MVP navegável com dados de demonstração**:
+
+- **Site público** em `/`.
+- **Aplicação** em `/painel` e nas restantes rotas.
+
+Ainda **não** estão ligados:
+
+- o Supabase (autenticação, Postgres com RLS e Storage);
+- a fila de processamento;
+- o modelo de IA.
+
+Os dados vivem em memória, em `src/features/dados/`, e voltam ao estado inicial ao recarregar a página. O ecrã de entrada aceita quaisquer credenciais.
+
+As regras determinísticas (validação, IVA, totais e depreciação) já são código real e têm testes.
+
+## Princípios
+
+1. **O contabilista decide.** O MIURA sugere; nada é aprovado sem acção humana.
+2. **Nada é inventado.** Um dado que não está no documento fica marcado como `em falta`.
+3. **Tudo é rastreável.** Cada valor liga ao documento e à zona de onde veio.
+4. **Aritmética em código.** Somas, IVA e verificações são feitos em TypeScript, nunca pela IA.
+5. **Só contas que existem.** A classificação só devolve códigos do plano de contas da empresa.
+6. **O histórico nunca é apagado.** Cada alteração regista quem, quando, o valor anterior e o novo.
+7. **Isolamento por empresa.** Cada contabilista só vê as empresas a que tem acesso.
+
+## Stack
+
+- **Next.js 16** (App Router, `cacheComponents`), **React 19** e **TypeScript** em modo estrito.
+  - Esta versão do Next.js tem mudanças face às anteriores. Consulte [AGENTS.md](AGENTS.md) e `node_modules/next/dist/docs/`.
+- **Tailwind CSS v4**, configurado com `@theme` em `src/app/globals.css`, sem `tailwind.config`.
+- Componentes **shadcn/ui** (Radix), ícones **Hugeicons** e a fonte **Plus Jakarta Sans**.
+- **Zod** para validar entradas e **sonner** para as notificações.
+- **exceljs** para gerar os `.xlsx` no servidor, através de um route handler.
+- **Vitest** para os testes.
+- Previsto: Supabase (Auth, Postgres com RLS e Storage), uma fila de processamento e um LLM com visão e saída estruturada validada com Zod.
+
+## Como correr
+
+Requisitos: Node.js 20 ou superior e pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Comando | O que faz |
+|---|---|
+| `pnpm dev` | Servidor de desenvolvimento |
+| `pnpm build` | Build de produção |
+| `pnpm start` | Serve o build de produção |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Testes das regras (Vitest) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+As variáveis de ambiente ficam em `.env.local`, que não é versionado. Nunca coloque chaves de API no código do cliente.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Rotas
 
-## Learn More
+| Rota | Conteúdo |
+|---|---|
+| `/` | Site público: funcionalidades, princípios, preços e perguntas |
+| `/entrar` | Entrar ou criar conta (`?modo=criar`) |
+| `/painel` | Painel de trabalho: estado do período, processamento e pendentes |
+| `/empresas` | Cadastro e perfil das empresas |
+| `/documentos/lotes` | Envio de pastas e progresso dos lotes |
+| `/documentos` | Todos os documentos, com filtros |
+| `/revisao` | Ecrã de revisão: factura original, campos lidos, classificação, validação e histórico |
+| `/contabilidade/plano-contas` | Plano de contas (PGC por defeito, personalizável) |
+| `/contabilidade/diarios` | Diários |
+| `/balancete` | Balancete e saldos iniciais |
+| `/mapas/receitas-despesas` | Mapa de receitas e despesas |
+| `/mapas/meios-fixos` | Mapa de meios fixos e depreciação |
+| `/exportacao` | Exportação `.xlsx` |
+| `/conta/*` e `/ajuda` | Perfil, gabinete, notificações, definições e ajuda |
 
-To learn more about Next.js, take a look at the following resources:
+## Estrutura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  app/
+    (site)/          site público em "/" (sempre em modo claro)
+    (painel)/        aplicação (painel, revisão, mapas, contabilidade, conta)
+    entrar/          entrada e criação de conta
+    api/exportar/    geração de .xlsx no servidor
+  components/        UI reutilizável (kit.tsx, ui/ do shadcn, tema, logótipo)
+  features/          um módulo por domínio
+    dados/           store em memória, dados de demonstração, plano PGC padrão
+    site/            páginas e animações do site público
+    painel/ revisao/ lotes/ empresas/ mapas/ contabilidade/ conta/ auth/
+  lib/
+    rules/           regras puras e testadas: validação, IVA, lançamentos, balancete, depreciação
+    export/          esquema e geração dos .xlsx
+public/site/         capturas da aplicação usadas no site
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Convenções
 
-## Deploy on Vercel
+- **Interface em português de Angola** ("factura", "activo", "actividade"). O código fica em inglês, com termos de domínio em português quando não há tradução clara (`balancete`, `diario`).
+- **Formatos:** números como `1 234 567,89 Kz`, datas como `dd/mm/aaaa`.
+- **Valores monetários** guardados como inteiros em cêntimos, nunca em `float`.
+- **Server Components por defeito.** Use `"use client"` só onde há interactividade.
+- **Regras e cálculos** como funções puras em `src/lib/rules/`, sempre com testes.
+- **Qualquer escrita** que altere um documento ou lançamento grava uma entrada no histórico.
+- **Modo escuro:** use `bg-surface` e os tokens de `globals.css`, nunca `bg-white` na aplicação.
+- **Referências legais** (PGC, Decreto n.º 82/01, Código do IVA) têm de ser confirmadas nas fontes oficiais (AGT, Diário da República). O plano de contas de demonstração é um exemplo.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## A confirmar antes de publicar
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Preços do site.** Os valores e limites em `PLANS`, em `src/features/site/home.tsx`, são de exemplo.
+- **Capturas do site.** As imagens em `public/site/` foram tiradas da aplicação com dados de demonstração e devem ser actualizadas quando o design mudar.
+- **Questões em aberto com contabilistas.** Ver a secção 9 do [CLAUDE.md](CLAUDE.md).
+
+## Próximos passos
+
+Segue a ordem de construção do [CLAUDE.md](CLAUDE.md):
+
+1. Autenticação Supabase, cadastro de empresas, plano PGC e upload para o Storage.
+2. Extracção com IA e ligação ao ecrã de revisão.
+3. Validação determinística com os três estados.
+4. Classificação contabilística com justificação.
+5. Mapa de receitas e despesas e exportação, para o piloto com um mês real.
+6. Balancete e saldos iniciais.
+7. Meios fixos e depreciação.
