@@ -1,0 +1,5 @@
+---
+description: Contexto do projecto MIURA
+alwaysApply: true
+---
+Antes de qualquer tarefa, lê @CLAUDE.md (contexto, regras de negócio e decisões técnicas do MIURA) e @AGENTS.md (notas sobre a versão do Next.js).

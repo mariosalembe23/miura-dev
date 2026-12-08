@@ -1,0 +1,294 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Modo escuro por classe `.dark` no <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * MIURA — preto, indigo e branco.
+ * Estrutura visual igual à do Angopen Admin: fundo cinzento quente,
+ * barra lateral sobre o fundo e conteúdo num painel branco com contorno.
+ */
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@theme {
+  /* Preto MIURA (texto, botões principais) */
+  --color-night: #0e0e10;
+  /* Fundo da aplicação (cinzento quente) */
+  --color-app: #efeeea;
+  /* Superfícies (painéis, cartões, campos) */
+  --color-surface: #ffffff;
+
+  /* Indigo MIURA — cor secundária (botões, selecção, estados activos) */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: #0e0e10;
+  --card: #ffffff;
+  --card-foreground: #0e0e10;
+  --popover: #ffffff;
+  --popover-foreground: #0e0e10;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #0e0e10;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+  --destructive: #dc2626;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #6366f1;
+}
+
+html {
+  color-scheme: light;
+}
+
+/*
+ * Modo escuro: as mesmas classes (neutral-*, night, surface, brand-*, estados)
+ * passam a apontar para tons escuros. Os ecrãs não precisam de variantes `dark:`.
+ */
+.dark {
+  color-scheme: dark;
+
+  --color-night: #f2f2f4;
+  --color-app: #0b0b0d;
+  --color-surface: #151518;
+
+  --color-neutral-50: #1b1b1f;
+  --color-neutral-100: #232328;
+  --color-neutral-200: #2d2d33;
+  --color-neutral-300: #3b3b42;
+  --color-neutral-400: #5f5f68;
+  --color-neutral-500: #8e8e98;
+  --color-neutral-600: #a9a9b2;
+  --color-neutral-700: #c6c6cd;
+  --color-neutral-800: #dddde2;
+  --color-neutral-900: #ececf0;
+
+  --color-brand-50: #1c1a3a;
+  --color-brand-100: #262352;
+  --color-brand-200: #34307a;
+  --color-brand-300: #4b45b0;
+  --color-brand-700: #a5b4fc;
+  --color-brand-800: #c7d2fe;
+
+  --color-emerald-50: #0f241c;
+  --color-emerald-200: #14532d;
+  --color-emerald-600: #34d399;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-amber-50: #2a2110;
+  --color-amber-100: #3a2d10;
+  --color-amber-200: #4d3a12;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-red-50: #2b1315;
+  --color-red-200: #5c1d22;
+  --color-red-300: #7f1d1d;
+  --color-red-600: #f87171;
+  --color-red-800: #fca5a5;
+
+  --background: #151518;
+  --foreground: #f2f2f4;
+  --card: #151518;
+  --card-foreground: #f2f2f4;
+  --popover: #1b1b1f;
+  --popover-foreground: #f2f2f4;
+  --secondary: #232328;
+  --secondary-foreground: #f2f2f4;
+  --muted: #232328;
+  --muted-foreground: #8e8e98;
+  --accent: #1c1a3a;
+  --accent-foreground: #c7d2fe;
+  --border: #2d2d33;
+  --input: #3b3b42;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    background-color: var(--color-app);
+    color: var(--color-night);
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Texto truncado: folga para não cortar acentos e descendentes (g, p, ç) */
+@layer utilities {
+  .truncate {
+    padding-block: 0.15em;
+    margin-block: -0.15em;
+  }
+}
+
+/* Entrada suave dos conteúdos, em cascata com --d */
+.intro {
+  animation: intro 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes intro {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Linha acabada de criar: realce azul que desvanece */
+.row-new > td {
+  animation: row-new 2.4s ease-out both;
+}
+@keyframes row-new {
+  from {
+    background-color: var(--color-brand-50);
+  }
+}
+
+/* Barra indeterminada (fila / a registar) */
+.indeterminate {
+  animation: indeterminate 1.3s ease-in-out infinite;
+}
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+
+/* ——— Site público ——— */
+
+/* Título que sobe palavra a palavra */
+.rise-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.rise-word > span {
+  display: inline-block;
+  animation: rise 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+.fade-up {
+  animation: fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* Revelação ao percorrer a página */
+[data-reveal] {
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(48px);
+}
+[data-reveal="out"][data-variant="scale"] {
+  transform: translateY(32px) scale(0.96);
+}
+[data-reveal="out"][data-variant="fade"] {
+  transform: none;
+}
+
+/* Deslocamento suave até às secções (só no site público) */
+html:has([data-site]) {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise-word > span,
+  .fade-up,
+  .intro,
+  .row-new > td,
+  .indeterminate {
+    animation: none;
+  }
+  html:has([data-site]) {
+    scroll-behavior: auto;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none;
+  }
+}
