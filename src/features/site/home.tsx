@@ -246,8 +246,9 @@ function Hero() {
         </div>
       </Container>
 
-      <Container className="mt-10 sm:mt-11">
-        <div className="mx-auto aspect-[1.1] max-w-[1080px] overflow-hidden rounded-t-[14px] bg-white shadow-[0_30px_80px_-20px_rgba(20,50,80,0.35)] sm:aspect-[1.95] sm:rounded-t-[18px]">
+      {/* Em telemóvel o painel mantém o tamanho e sai pela margem direita do ecrã. */}
+      <Container className="mt-10 max-sm:pr-0 sm:mt-11">
+        <div className="mx-auto h-[320px] max-w-[1080px] overflow-hidden rounded-tl-[14px] bg-white shadow-[0_30px_80px_-20px_rgba(20,50,80,0.35)] sm:aspect-[1.95] sm:h-auto sm:rounded-t-[18px]">
           <Image
             src={painelImg}
             alt="Painel de trabalho do MIURA com o estado dos documentos do período"
@@ -445,8 +446,8 @@ function Features() {
 
 function ReviewShowcase() {
   return (
-    <section className="px-3 py-12 sm:px-4">
-      <div className="relative isolate overflow-hidden rounded-[28px] bg-[#a9c9e4] pt-16 sm:rounded-[40px] sm:pt-24">
+    <section className="py-12 sm:px-4">
+      <div className="relative isolate overflow-hidden bg-[#a9c9e4] pt-16 sm:rounded-[40px] sm:pt-24">
         <Sky />
         <Container className="relative text-center">
           <Reveal>
@@ -458,8 +459,8 @@ function ReviewShowcase() {
           </Reveal>
         </Container>
         <Reveal delay={150} variant="scale" className="relative mt-14 sm:mt-16">
-          <Container>
-            <div className="mx-auto aspect-[1.1] max-w-[1080px] overflow-hidden rounded-t-[14px] bg-[#0b0b0d] shadow-[0_30px_80px_-20px_rgba(20,50,80,0.45)] sm:aspect-[1.6] sm:rounded-t-[18px]">
+          <Container className="max-sm:pr-0">
+            <div className="mx-auto h-[320px] max-w-[1080px] overflow-hidden rounded-tl-[14px] bg-[#0b0b0d] shadow-[0_30px_80px_-20px_rgba(20,50,80,0.45)] sm:aspect-[1.6] sm:h-auto sm:rounded-t-[18px]">
               <Image
                 src={revisaoImg}
                 alt="Ecrã de revisão com a factura, os campos lidos e a classificação sugerida"
