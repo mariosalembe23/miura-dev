@@ -74,7 +74,7 @@ function NewAccountDialog({ open, onOpenChange, accounts, empresaId }: { open: b
             </Field>
             <Field>
               <FieldLabel htmlFor="acc-name">Designação</FieldLabel>
-              <Input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Transportes de mercadorias" />
+              <Input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Transportes de mercadorias" />
             </Field>
           </div>
           {error ? <FieldError>{error}</FieldError> : <FieldDescription>Natureza herdada da conta-mãe: {parentAcc ? NATURE_LABEL[parentAcc.nature].toLowerCase() : "—"}.</FieldDescription>}

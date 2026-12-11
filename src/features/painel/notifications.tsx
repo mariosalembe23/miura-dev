@@ -70,7 +70,7 @@ export function Notifications() {
             <div>
               <SheetTitle className="text-[22px] leading-tight font-semibold">Notificações</SheetTitle>
               <SheetDescription className="mt-1 text-[14px] text-neutral-500">
-                {unread.size ? `${unread.size} por ler` : "Está em dia"} · notificações de exemplo
+                {unread.size ? `${unread.size} por ler` : "Está em dia"}
               </SheetDescription>
             </div>
             <SheetClose

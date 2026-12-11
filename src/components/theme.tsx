@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
@@ -10,8 +10,11 @@ export type Theme = "light" | "dark" | "system";
 const KEY = "miura-theme";
 const EVENT = "miura-theme";
 
+/** Páginas sempre claras; cada uma inclui também `<ForceLight />`, para a navegação dentro da aplicação. */
+const LIGHT_PATHS = ["/", "/entrar", "/criar-conta", "/pagamento"];
+
 /** Script inline no <head>: aplica o tema antes da primeira pintura (sem piscar). */
-export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${KEY}")||"system";var d=location.pathname!=="/"&&(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches));var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light"}catch(_){}})()`;
+export const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem("${KEY}")||"system";var d=!${JSON.stringify(LIGHT_PATHS)}.includes(location.pathname)&&(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches));var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light"}catch(_){}})()`;
 
 function read(): Theme {
   const t = localStorage.getItem(KEY);
@@ -83,9 +86,10 @@ export function ThemeToggle({ className }: { className?: string }) {
   );
 }
 
-/** O site público é sempre claro: tira o modo escuro ao entrar e repõe o tema guardado ao sair. */
+/** O site público, a entrada e a criação de conta são sempre claros: tira o modo escuro ao entrar e repõe o tema guardado ao sair. */
 export function ForceLight() {
-  useEffect(() => {
+  // Antes da pintura, para não piscar escuro ao vir do painel.
+  useLayoutEffect(() => {
     const e = document.documentElement;
     e.classList.remove("dark");
     e.style.colorScheme = "light";

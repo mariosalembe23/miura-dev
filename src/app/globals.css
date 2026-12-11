@@ -196,6 +196,27 @@ html {
   }
 }
 
+/* Pagamento: o cenário sai pela direita e o formulário passa da metade esquerda para o centro */
+@media (min-width: 64rem) {
+  .shell-center {
+    animation: shell-center 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.25s backwards;
+  }
+  .shell-leave {
+    animation: shell-leave 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.25s forwards;
+  }
+}
+@keyframes shell-center {
+  from {
+    transform: translateX(-25vw);
+  }
+}
+@keyframes shell-leave {
+  to {
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+}
+
 /* Linha acabada de criar: realce azul que desvanece */
 .row-new > td {
   animation: row-new 2.4s ease-out both;
@@ -328,6 +349,12 @@ html:has([data-site]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shell-center {
+    animation: none;
+  }
+  .shell-leave {
+    display: none;
+  }
   .rise-word > span,
   .fade-up,
   .intro,

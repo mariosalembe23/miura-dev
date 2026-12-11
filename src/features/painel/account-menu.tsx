@@ -25,10 +25,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { setTheme, useResolvedDark } from "@/components/theme";
 import { openShortcuts } from "./shortcuts";
-import { CURRENT_USER } from "./user";
+import { useSession } from "@/features/auth/session";
 
 export function Initials({ className }: { className?: string }) {
-  const initials = CURRENT_USER.name
+  const { user } = useSession();
+  const initials = user.name
     .split(" ")
     .map((p) => p[0])
     .slice(0, 2)
@@ -51,10 +52,11 @@ const LINKS = [
 /** Avatar na barra lateral: ao clicar abre as restantes opções da conta. */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const dark = useResolvedDark();
+  const { user } = useSession();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={compact ? `Conta de ${CURRENT_USER.name}` : undefined}
+        aria-label={compact ? `Conta de ${user.name}` : undefined}
         className={
           compact
             ? "cursor-pointer rounded-full outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20 data-[state=open]:ring-2 data-[state=open]:ring-brand-200"
@@ -65,8 +67,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         {!compact && (
           <>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[15px] font-medium">{CURRENT_USER.name}</span>
-              <span className="block truncate text-[13px] text-neutral-500">{CURRENT_USER.role}</span>
+              <span className="block truncate text-[15px] font-medium">{user.name}</span>
+              <span className="block truncate text-[13px] text-neutral-500">{user.role}</span>
             </span>
             <HugeiconsIcon icon={UnfoldMoreIcon} size={16} className="text-neutral-500" />
           </>
@@ -76,9 +78,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         <div className="flex items-center gap-3 px-3 pt-2 pb-3">
           <Initials className="size-11 text-[15px]" />
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-medium">{CURRENT_USER.name}</p>
-            <p className="truncate text-[13px] text-neutral-500">{CURRENT_USER.email}</p>
-            <span className="mt-1 inline-flex rounded-[6px] bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600">{CURRENT_USER.role}</span>
+            <p className="truncate text-[15px] font-medium">{user.name}</p>
+            <p className="truncate text-[13px] text-neutral-500">{user.email}</p>
+            <span className="mt-1 inline-flex rounded-[6px] bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600">{user.role}</span>
           </div>
         </div>
         <DropdownMenuSeparator />

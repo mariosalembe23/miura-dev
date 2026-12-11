@@ -1,5 +1,12 @@
 /** Formatação no padrão angolano: 1 234 567,89 Kz e dd/mm/aaaa. */
 
+/** Valor em cêntimos sem moeda nem decimais, para preços redondos: 35 000. */
+export function formatAmount(cents: number): string {
+  return Math.trunc(cents / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
 /** Formata um valor em cêntimos (inteiro) como Kz. */
 export function formatKz(cents: number): string {
   const negative = cents < 0;

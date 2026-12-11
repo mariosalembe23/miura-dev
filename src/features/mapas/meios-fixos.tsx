@@ -125,7 +125,7 @@ function AssetSheet({ asset, onClose }: { asset: Asset | null; onClose: () => vo
                   <label htmlFor="as-loc" className="mb-1.5 block text-[14px] text-neutral-700">
                     Localização
                   </label>
-                  <Input id="as-loc" key={`${a.id}-${a.location}`} defaultValue={a.location} placeholder="Ex.: Escritório Talatona" onBlur={(e) => updateAsset(a.id, { location: e.target.value.trim() })} />
+                  <Input id="as-loc" key={`${a.id}-${a.location}`} defaultValue={a.location} placeholder="Escritório Talatona" onBlur={(e) => updateAsset(a.id, { location: e.target.value.trim() })} />
                 </div>
               </div>
 

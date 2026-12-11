@@ -89,7 +89,7 @@ export function Diarios() {
               </Field>
               <Field>
                 <FieldLabel htmlFor="j-name">Nome</FieldLabel>
-                <Input id="j-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Importações" />
+                <Input id="j-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Importações" />
               </Field>
             </div>
             <Field>

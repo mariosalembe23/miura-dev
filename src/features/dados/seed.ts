@@ -78,8 +78,8 @@ function build(s: Seed): Doc {
     newSubaccount: s.newSub,
     asset: s.asset ? { ...s.asset, decision: null } : undefined,
     review: s.review ?? "pendente",
-    reviewedBy: s.review && s.review !== "pendente" ? "Contabilista Demo" : undefined,
-    approvedBy: approved ? "Contabilista Demo" : undefined,
+    reviewedBy: s.review && s.review !== "pendente" ? "Ana Paulo" : undefined,
+    approvedBy: approved ? "Ana Paulo" : undefined,
     approvedAt: approved ? "2026-12-05T10:42:00" : undefined,
   };
 }
@@ -157,10 +157,10 @@ export const SEED_BALANCETES: BalanceteState[] = [
 ];
 
 export const SEED_HISTORY: HistoryEntry[] = [
-  { id: "h-1", entity: "documento", entityId: "d-101", field: "Estado de revisão", before: "Pendente", after: "Revisto", user: "Contabilista Demo", at: "2026-12-05T10:31:00" },
-  { id: "h-2", entity: "documento", entityId: "d-101", field: "Estado de revisão", before: "Revisto", after: "Aprovado", user: "Contabilista Demo", at: "2026-12-05T10:42:00" },
-  { id: "h-3", entity: "documento", entityId: "d-109", field: "Descrição", before: "Renda armazem Viana Nov", after: "Renda do armazém de Viana — Novembro 2026", user: "Contabilista Demo", at: "2026-12-05T11:02:00" },
-  { id: "h-4", entity: "documento", entityId: "d-109", field: "Estado de revisão", before: "Pendente", after: "Aprovado", user: "Contabilista Demo", at: "2026-12-05T11:03:00" },
-  { id: "h-5", entity: "documento", entityId: "d-104", field: "Conta principal", before: "75.2.39 Outros fornecimentos e serviços", after: "75.2.12 Electricidade", user: "Contabilista Demo", at: "2026-12-06T09:15:00" },
-  { id: "h-6", entity: "documento", entityId: "d-104", field: "Estado de revisão", before: "Pendente", after: "Revisto", user: "Contabilista Demo", at: "2026-12-06T09:16:00" },
+  { id: "h-1", entity: "documento", entityId: "d-101", field: "Estado de revisão", before: "Pendente", after: "Revisto", user: "Ana Paulo", at: "2026-12-05T10:31:00" },
+  { id: "h-2", entity: "documento", entityId: "d-101", field: "Estado de revisão", before: "Revisto", after: "Aprovado", user: "Ana Paulo", at: "2026-12-05T10:42:00" },
+  { id: "h-3", entity: "documento", entityId: "d-109", field: "Descrição", before: "Renda armazem Viana Nov", after: "Renda do armazém de Viana — Novembro 2026", user: "Ana Paulo", at: "2026-12-05T11:02:00" },
+  { id: "h-4", entity: "documento", entityId: "d-109", field: "Estado de revisão", before: "Pendente", after: "Aprovado", user: "Ana Paulo", at: "2026-12-05T11:03:00" },
+  { id: "h-5", entity: "documento", entityId: "d-104", field: "Conta principal", before: "75.2.39 Outros fornecimentos e serviços", after: "75.2.12 Electricidade", user: "Ana Paulo", at: "2026-12-06T09:15:00" },
+  { id: "h-6", entity: "documento", entityId: "d-104", field: "Estado de revisão", before: "Pendente", after: "Revisto", user: "Ana Paulo", at: "2026-12-06T09:16:00" },
 ];

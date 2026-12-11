@@ -70,7 +70,7 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
           <div className="flex-1 space-y-4 overflow-y-auto p-5">
             <Field data-invalid={!!errors.name || undefined}>
               <FieldLabel htmlFor="e-name">Firma / denominação social</FieldLabel>
-              <Input id="e-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Kianda Comércio, Lda" aria-invalid={!!errors.name} />
+              <Input id="e-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Kianda Comércio, Lda" aria-invalid={!!errors.name} />
               <FieldDescription>Conforme a Certidão do Registo Comercial.</FieldDescription>
               {err("name")}
             </Field>
@@ -88,7 +88,7 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </div>
             <Field data-invalid={!!errors.activity || undefined}>
               <FieldLabel htmlFor="e-act">Ramo de actividade</FieldLabel>
-              <Input id="e-act" value={v.activity} onChange={(e) => set("activity", e.target.value)} placeholder="Ex.: Comércio por grosso de produtos alimentares" aria-invalid={!!errors.activity} />
+              <Input id="e-act" value={v.activity} onChange={(e) => set("activity", e.target.value)} placeholder="Comércio por grosso de produtos alimentares" aria-invalid={!!errors.activity} />
               {err("activity")}
             </Field>
             <Field data-invalid={!!errors.purpose || undefined}>

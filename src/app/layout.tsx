@@ -3,6 +3,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { THEME_SCRIPT } from "@/components/theme";
+import { SessionProvider } from "@/features/auth/session";
+import { EmpresaProvider } from "@/features/empresas/empresa-context";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -22,7 +24,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-full">
-        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        {/* Na raiz para a conta e a empresa criadas em /criar-conta chegarem ao painel. */}
+        <SessionProvider>
+          <EmpresaProvider>
+            <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+          </EmpresaProvider>
+        </SessionProvider>
         <Toaster />
       </body>
     </html>

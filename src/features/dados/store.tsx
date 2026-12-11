@@ -11,6 +11,7 @@ import { useEmpresa } from "@/features/empresas/empresa-context";
 import { SAMPLE_BATCHES } from "@/features/lotes/data";
 import type { NewBatchInput } from "@/features/lotes/schema";
 import type { Batch } from "@/features/lotes/types";
+import { useSession } from "@/features/auth/session";
 import { CURRENT_USER } from "@/features/painel/user";
 import { EMPRESAS } from "@/features/empresas/data";
 import { JOURNALS_DEFAULT, PGC_DEFAULT } from "./plano-pgc";
@@ -84,6 +85,7 @@ function advance(batches: Batch[]): { next: Batch[]; finished: Batch[] } {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { current } = useEmpresa();
+  const { user } = useSession();
   const [batches, setBatches] = useState<Batch[]>(SAMPLE_BATCHES);
   const batchesRef = useRef(batches);
   const [highlightBatchId, setHighlightBatchId] = useState<string | null>(null);
@@ -114,7 +116,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /** Histórico: só inserção, nunca alteração nem remoção. */
   function log(entry: Omit<HistoryEntry, "id" | "user" | "at">) {
-    setHistory((prev) => [...prev, { ...entry, id: crypto.randomUUID(), user: CURRENT_USER.name, at: nowIso() }]);
+    setHistory((prev) => [...prev, { ...entry, id: crypto.randomUUID(), user: user.name, at: nowIso() }]);
   }
 
   function patchDoc(docId: string, fn: (d: Doc) => Doc) {
@@ -193,8 +195,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       patchDoc(docId, (d) => ({
         ...d,
         review: state,
-        reviewedBy: state === "pendente" ? undefined : CURRENT_USER.name,
-        approvedBy: state === "aprovado" ? CURRENT_USER.name : undefined,
+        reviewedBy: state === "pendente" ? undefined : user.name,
+        approvedBy: state === "aprovado" ? user.name : undefined,
         approvedAt: state === "aprovado" ? nowIso() : undefined,
       }));
       log({ entity: "documento", entityId: docId, field: "Estado de revisão", before: REVIEW_LABEL[doc.review], after: REVIEW_LABEL[state] });
@@ -270,12 +272,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
 
     confirmBalancete(empresaId, referenceDate) {
-      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, confirmedBy: CURRENT_USER.name, confirmedAt: nowIso() } : b)));
+      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, confirmedBy: user.name, confirmedAt: nowIso() } : b)));
       log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDate(referenceDate)}`, before: "Por confirmar", after: "Confirmados" });
     },
 
     recordExport(r) {
-      setExports((prev) => [{ ...r, id: crypto.randomUUID(), user: CURRENT_USER.name, at: nowIso() }, ...prev]);
+      setExports((prev) => [{ ...r, id: crypto.randomUUID(), user: user.name, at: nowIso() }, ...prev]);
     },
   };
 

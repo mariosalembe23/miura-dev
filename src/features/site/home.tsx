@@ -4,12 +4,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
   BalanceScaleIcon,
-  Briefcase01Icon,
-  Building03Icon,
   CheckListIcon,
   CheckmarkCircle02Icon,
-  CheckmarkSquare02Icon,
-  City01Icon,
   Clock01Icon,
   DocumentValidationIcon,
   FileSearchIcon,
@@ -24,12 +20,13 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { ReviewPill, ValidationPill } from "@/features/dados/ui";
 import { cn } from "@/lib/utils";
 import activosImg from "./images/activos.png";
-import ceuImg from "./images/ceu.jpg";
 import mapaImg from "./images/mapa.png";
 import painelImg from "./images/painel.png";
-import relvaImg from "./images/relva.webp";
 import revisaoImg from "./images/revisao-escuro.png";
+import { PricingPlans } from "./pricing";
+import { Hill, Sky } from "./scenery";
 import { CardStack, Carousel, Reveal, RiseTitle, SiteNav } from "./motion";
+import { H3_SMALL, SERIF } from "./type";
 
 /* ——— Conteúdo ——— */
 
@@ -75,49 +72,6 @@ const TESTIMONIALS: { quote: string; name: string; role: string }[] = [
   "Aqui fica o que acha de cada valor estar ligado à factura de onde veio.",
   "Aqui fica a opinião sobre o MIURA sugerir e a decisão ser sempre do contabilista.",
 ].map((quote) => ({ quote, name: "Nome do contabilista", role: "Gabinete, cidade" }));
-
-// TODO(preços): valores e limites de EXEMPLO, a definir pela equipa MIURA antes de publicar.
-const PLANS = [
-  {
-    name: "Essencial",
-    icon: Building03Icon,
-    price: "35 000",
-    period: "Kz / mês",
-    badge: "1 empresa",
-    text: "Para quem acompanha uma empresa.",
-    includes: "",
-    features: ["Até 300 documentos por mês", "Leitura, validação e classificação", "Ecrã de revisão com histórico", "Mapa de receitas e despesas em Excel"],
-    cta: "Começar",
-    href: "/entrar?modo=criar",
-    featured: false,
-  },
-  {
-    name: "Gabinete",
-    icon: Briefcase01Icon,
-    price: "95 000",
-    period: "Kz / mês",
-    badge: "10 empresas",
-    text: "Para gabinetes com várias empresas.",
-    includes: "Tudo do Essencial, mais:",
-    features: ["Até 2 000 documentos por mês", "Balancete e saldos iniciais", "Meios fixos e depreciação", "Plano de contas e diários por empresa", "Suporte prioritário"],
-    cta: "Começar",
-    href: "/entrar?modo=criar",
-    featured: true,
-  },
-  {
-    name: "Personalizado",
-    icon: City01Icon,
-    price: "Sob consulta",
-    period: "",
-    badge: "Sem limite",
-    text: "Para grandes volumes e necessidades próprias.",
-    includes: "Tudo do Gabinete, mais:",
-    features: ["Empresas sem limite", "Volume de documentos à medida", "Ajuda a configurar o plano de contas", "Acompanhamento dedicado"],
-    cta: "Falar connosco",
-    href: "/entrar",
-    featured: false,
-  },
-];
 
 const FAQ = [
   {
@@ -169,11 +123,9 @@ function Container({ className, children }: { className?: string; children: Reac
 }
 
 /** Serifada dos títulos do site (a mesma do hero); o texto corrido fica em Jakarta. */
-const SERIF = "font-[family-name:var(--font-hero)] font-medium lining-nums";
 const H2 = cn(SERIF, "text-balance text-[36px] leading-[1.06] tracking-[-0.03em] sm:text-[46px] lg:text-[54px]");
 const LEAD = "text-[17px] leading-relaxed text-neutral-600 sm:text-[18px]";
 const H3 = cn(SERIF, "text-[27px] leading-[1.12] tracking-[-0.02em] sm:text-[30px]");
-const H3_SMALL = cn(SERIF, "text-[24px] leading-[1.15] tracking-[-0.015em] sm:text-[26px]");
 
 function PrimaryButton({ href, children, inverse }: { href: string; children: React.ReactNode; inverse?: boolean }) {
   return (
@@ -195,27 +147,6 @@ function delay(ms: number) {
 
 /* ——— Hero ——— */
 
-/**
- * Céu atrás e colina de relva à frente do que estiver na secção (que tem de ser `relative isolate`).
- * Fotografias CC0 (Wikimedia Commons): "Verdant hill by a forest", de Ashim D'Silva,
- * e "Backdrop - Autumn Field - 24", de Sergej Majboroda (Poly Haven), recortadas e tratadas.
- */
-function Sky({ priority }: { priority?: boolean }) {
-  return <Image src={ceuImg} alt="" fill priority={priority} sizes="100vw" className="-z-10 object-cover" />;
-}
-
-function Hill({ priority }: { priority?: boolean }) {
-  return (
-    <Image
-      src={relvaImg}
-      alt=""
-      priority={priority}
-      sizes="(min-width: 900px) 100vw, 900px"
-      className="pointer-events-none absolute bottom-[min(-1px,calc((1440px-100vw)*0.25))] left-1/2 h-auto w-full max-w-none min-w-[900px] -translate-x-1/2"
-    />
-  );
-}
-
 function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-[#a9c9e4] pt-28 sm:pt-36 lg:pt-40">
@@ -231,7 +162,7 @@ function Hero() {
         </p>
         <div className="fade-up mx-auto mt-7 grid max-w-[320px] gap-3 sm:flex sm:max-w-none sm:justify-center" style={delay(600)}>
           <Link
-            href="/entrar?modo=criar"
+            href="/criar-conta"
             className="inline-flex h-12 items-center justify-center rounded-[10px] bg-night px-7 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(14,14,16,0.5)] transition-colors hover:bg-neutral-800"
           >
             Começar agora
@@ -596,52 +527,7 @@ function Pricing() {
             <h2 className={H2}>Preços simples, em kwanzas</h2>
             <p className={cn(LEAD, "mx-auto mt-5 max-w-[560px]")}>Escolha o plano pelo número de empresas que acompanha. Pode mudar quando quiser.</p>
           </Reveal>
-          <div className="mx-auto mt-14 grid max-w-[560px] items-stretch gap-5 lg:max-w-none lg:grid-cols-3 lg:gap-3">
-            {PLANS.map((p, i) => (
-              <Reveal key={p.name} delay={i * 100} className="flex">
-                <div className={cn("flex w-full flex-col", p.featured ? "rounded-[26px] bg-brand-600 p-[3px] pt-0" : "lg:pt-9")}>
-                  {p.featured && <p className="flex h-9 items-center justify-center text-[13px] font-semibold text-white">Recomendado</p>}
-                  <article className="flex flex-1 flex-col rounded-[24px] bg-white p-7 shadow-[0_1px_2px_rgba(14,14,16,0.05)] ring-1 ring-neutral-200/70">
-                    <span className={cn("grid size-12 place-items-center rounded-[14px]", p.featured ? "bg-brand-50 text-brand-600" : "bg-neutral-100 text-night")}>
-                      <HugeiconsIcon icon={p.icon} size={24} />
-                    </span>
-                    <h3 className={cn(H3_SMALL, "mt-6")}>{p.name}</h3>
-                    <p className="mt-1 min-h-[2.75rem] text-[15px] leading-snug text-neutral-500">{p.text}</p>
-                    <div className="mt-4 flex min-h-11 flex-wrap items-end gap-x-2.5 gap-y-2">
-                      <span className={cn("leading-none font-semibold tracking-[-0.03em] tabular-nums", p.period ? "text-[34px]" : "text-[28px]")}>{p.price}</span>
-                      {p.period && <span className="pb-1 text-[14px] text-neutral-500">{p.period}</span>}
-                      <span className="mb-1 inline-flex items-center gap-1 rounded-[7px] bg-night px-2 py-1 text-[12px] font-medium text-white">
-                        <HugeiconsIcon icon={Building03Icon} size={13} />
-                        {p.badge}
-                      </span>
-                    </div>
-                    <div className="mt-7 border-t border-neutral-200 pt-6">
-                      {p.includes && <p className="mb-3.5 text-[15px] font-semibold">{p.includes}</p>}
-                      <ul className="space-y-3">
-                        {p.features.map((f) => (
-                          <li key={f} className="flex gap-2.5 text-[15px] leading-snug text-neutral-700">
-                            <HugeiconsIcon icon={CheckmarkSquare02Icon} size={20} className={cn("shrink-0", p.featured ? "text-brand-600" : "text-night")} />
-                            {f}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="min-h-10 flex-1" />
-                    <Link
-                      href={p.href}
-                      className={cn(
-                        "inline-flex h-12 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold transition-colors",
-                        p.featured ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-neutral-100 text-night hover:bg-neutral-200",
-                      )}
-                    >
-                      {p.cta}
-                      <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-                    </Link>
-                  </article>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <PricingPlans />
         </Container>
       </div>
     </section>
@@ -698,7 +584,7 @@ const FOOTER_COLUMNS = [
   {
     title: "Conta",
     links: [
-      { label: "Criar conta", href: "/entrar?modo=criar" },
+      { label: "Criar conta", href: "/criar-conta" },
       { label: "Entrar", href: "/entrar" },
       { label: "Ajuda", href: "/ajuda" },
     ],
@@ -719,7 +605,7 @@ function SiteFooter() {
               <p className="mt-4 text-[17px] leading-relaxed text-white/80 sm:text-[18px]">Crie a conta, registe a primeira empresa e envie a pasta de documentos.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <PrimaryButton href="/entrar?modo=criar" inverse>
+              <PrimaryButton href="/criar-conta" inverse>
                 Criar conta
                 <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
               </PrimaryButton>

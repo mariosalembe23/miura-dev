@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Initials } from "@/features/painel/account-menu";
-import { CURRENT_USER } from "@/features/painel/user";
+import { useSession } from "@/features/auth/session";
 
 function PasswordInput({ id, value, onChange, invalid }: { id: string; value: string; onChange: (v: string) => void; invalid?: boolean }) {
   const [show, setShow] = useState(false);
@@ -34,7 +34,8 @@ const SESSIONS = [
 ];
 
 export function Perfil() {
-  const [profile, setProfile] = useState({ name: CURRENT_USER.name, email: CURRENT_USER.email, phone: "+244 923 000 000", license: "OCPCA 00000", role: CURRENT_USER.role });
+  const { user } = useSession();
+  const [profile, setProfile] = useState({ name: user.name, email: user.email, phone: "+244 923 000 000", license: "OCPCA 00000", role: user.role });
   const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
   const [pwError, setPwError] = useState<string | null>(null);
   const [sessions, setSessions] = useState(SESSIONS);

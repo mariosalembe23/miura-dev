@@ -238,7 +238,7 @@ export function SiteNav() {
             Entrar
           </Link>
           <Link
-            href="/entrar?modo=criar"
+            href="/criar-conta"
             className={cn(
               "hidden h-11 items-center rounded-[10px] px-5 text-[15px] font-semibold transition-colors min-[400px]:inline-flex",
               solid ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-night text-white hover:bg-neutral-800",
@@ -291,7 +291,7 @@ export function SiteNav() {
             ))}
           </nav>
           <div className="fade-up mt-8 grid gap-3 sm:grid-cols-2" style={{ "--d": "220ms" } as React.CSSProperties}>
-            <Link href="/entrar?modo=criar" className="inline-flex h-12 items-center justify-center rounded-[12px] bg-brand-600 text-[15px] font-semibold text-white">
+            <Link href="/criar-conta" className="inline-flex h-12 items-center justify-center rounded-[12px] bg-brand-600 text-[15px] font-semibold text-white">
               Criar conta
             </Link>
             <Link href="/entrar" className="inline-flex h-12 items-center justify-center rounded-[12px] bg-neutral-100 text-[15px] font-semibold text-night">

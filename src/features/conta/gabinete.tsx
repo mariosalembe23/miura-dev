@@ -11,7 +11,9 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmpresa } from "@/features/empresas/empresa-context";
-import { CURRENT_USER } from "@/features/painel/user";
+import { useSession } from "@/features/auth/session";
+import { getPlan, PER, planPrice } from "@/features/pagamento/plans";
+import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Role = "responsavel" | "contabilista";
@@ -20,10 +22,13 @@ type Member = { id: string; name: string; email: string; role: Role; empresas: s
 const ROLE_LABEL: Record<Role, string> = { responsavel: "Responsável do gabinete", contabilista: "Contabilista" };
 
 export function Gabinete() {
+  const { user } = useSession();
+  const plan = getPlan(user.subscription.plan);
+  const price = planPrice(plan, user.subscription.billing);
   const { empresas } = useEmpresa();
   const [members, setMembers] = useState<Member[]>([
-    { id: "m1", name: CURRENT_USER.name, email: CURRENT_USER.email, role: "responsavel", empresas: empresas.map((e) => e.id), status: "activo" },
-    { id: "m2", name: "Assistente Demo", email: "assistente@gabinete.ao", role: "contabilista", empresas: ["emp-1", "emp-3"], status: "activo" },
+    { id: "m1", name: user.name, email: user.email, role: "responsavel", empresas: empresas.map((e) => e.id), status: "activo" },
+    { id: "m2", name: "Rui Manuel", email: "rui.manuel@gabinete.ao", role: "contabilista", empresas: ["emp-1", "emp-3"], status: "activo" },
     { id: "m3", name: "—", email: "novo.colega@gabinete.ao", role: "contabilista", empresas: ["emp-2"], status: "convidado" },
   ]);
   const [open, setOpen] = useState(false);
@@ -49,10 +54,10 @@ export function Gabinete() {
   return (
     <div className="space-y-6">
       <Group title="Gabinete" icon={Briefcase01Icon}>
-        <dl className="grid gap-4 p-5 text-[15px] sm:grid-cols-3">
+        <dl className="grid gap-4 p-5 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-[13px] text-neutral-500">Nome</dt>
-            <dd>Gabinete de Contabilidade Demo</dd>
+            <dd>{user.office ?? "Sem gabinete"}</dd>
           </div>
           <div>
             <dt className="text-[13px] text-neutral-500">NIF</dt>
@@ -61,6 +66,13 @@ export function Gabinete() {
           <div>
             <dt className="text-[13px] text-neutral-500">Empresas acompanhadas</dt>
             <dd className="tabular-nums">{empresas.length}</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-neutral-500">Plano</dt>
+            <dd className="tabular-nums">
+              {plan.name}
+              {price !== null && ` · ${formatAmount(price)} ${PER[user.subscription.billing]}`}
+            </dd>
           </div>
         </dl>
       </Group>

@@ -70,7 +70,9 @@ As variáveis de ambiente ficam em `.env.local`, que não é versionado. Nunca c
 | Rota | Conteúdo |
 |---|---|
 | `/` | Site público: funcionalidades, princípios, preços e perguntas |
-| `/entrar` | Entrar ou criar conta (`?modo=criar`) |
+| `/entrar` | Entrar |
+| `/criar-conta` | Criação de conta em cinco passos: conta, forma de trabalho, empresa, enquadramento fiscal e confirmação |
+| `/pagamento` | Escolha do plano (mensal, anual ou personalizado) e pagamento por Multicaixa Express ou por referência (simulado) |
 | `/painel` | Painel de trabalho: estado do período, processamento e pendentes |
 | `/empresas` | Cadastro e perfil das empresas |
 | `/documentos/carregar` | Carregar documentos (um ficheiro, vários ou uma pasta) e progresso de cada envio |
@@ -116,8 +118,9 @@ src/
 
 ## A confirmar antes de publicar
 
-- **Preços do site.** Os valores e limites em `PLANS`, em `src/features/site/home.tsx`, são de exemplo.
-- **Testemunhos do site.** `TESTIMONIALS`, no mesmo ficheiro, tem textos por preencher ("Aqui fica a opinião…"). Substituir por testemunhos reais e autorizados antes de publicar.
+- **Preços.** Os valores e limites em `PLANS`, em `src/features/pagamento/plans.ts`, são provisórios, tal como os 2 meses grátis do plano anual (`PAID_MONTHS`).
+- **Pagamentos.** `src/features/pagamento/provider.ts` é simulado: nada é cobrado a referência vem a zeros e os pedidos do plano personalizado não são enviados. Falta ligar o prestador, confirmar por webhook e bloquear no servidor as contas por pagar.
+- **Testemunhos do site.** `TESTIMONIALS`, em `src/features/site/home.tsx`, tem textos por preencher ("Aqui fica a opinião…"). Substituir por testemunhos reais e autorizados antes de publicar.
 - **Capturas do site.** As imagens em `src/features/site/images/` foram tiradas da aplicação com dados de demonstração e devem ser actualizadas quando o design mudar.
 - **Questões em aberto com contabilistas.** Ver a secção 9 do [CLAUDE.md](CLAUDE.md).
 

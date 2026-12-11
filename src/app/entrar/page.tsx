@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { FreshOnLeave } from "@/components/fresh-on-leave";
 import { SignIn } from "@/features/auth/sign-in";
 
 export const metadata: Metadata = { title: "Entrar" };
 
 export default function Page() {
   return (
-    <Suspense>
+    <FreshOnLeave>
       <SignIn />
-    </Suspense>
+    </FreshOnLeave>
   );
 }

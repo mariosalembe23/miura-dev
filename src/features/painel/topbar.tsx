@@ -70,10 +70,11 @@ export function Topbar({ pendingReview }: { pendingReview: number }) {
   const pathname = usePathname();
   const crumb = breadcrumbFor(pathname);
 
+  // O espaço livre depende da barra lateral, por isso o caminho e "por rever" seguem a largura do topo.
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 rounded-t-[16px] border-b border-neutral-200 bg-surface/90 px-4 backdrop-blur sm:px-8">
+    <header className="@container sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-200 lg:rounded-t-[16px] bg-surface/90 px-4 backdrop-blur sm:px-8">
       <MobileNav pendingReview={pendingReview} />
-      <nav aria-label="Caminho" className="hidden shrink-0 items-center gap-1 text-[14px] md:flex">
+      <nav aria-label="Caminho" className="hidden shrink-0 items-center gap-1 text-[14px] @min-[820px]:flex">
         <span className="rounded-[8px] bg-neutral-100 px-2.5 py-1 text-neutral-500">{crumb.section}</span>
         <span className="px-0.5 text-neutral-400">/</span>
         <span className="rounded-[8px] bg-neutral-100 px-2.5 py-1 font-medium text-night">{crumb.page}</span>
@@ -84,7 +85,7 @@ export function Topbar({ pendingReview }: { pendingReview: number }) {
       <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href="/revisao"
-          className="hidden h-9 items-center gap-2 rounded-[10px] px-2.5 text-[14px] text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-night xl:inline-flex"
+          className="hidden h-9 items-center gap-2 rounded-[10px] px-2.5 text-[14px] text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-night @min-[1040px]:inline-flex"
         >
           <HugeiconsIcon icon={CheckListIcon} size={18} />
           <span className="font-medium text-night tabular-nums">{pendingReview}</span> por rever
