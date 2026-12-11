@@ -17,7 +17,6 @@ import {
   LockIcon,
   QuoteUpIcon,
   ScanIcon,
-  UserIcon,
   Xls02Icon,
 } from "@hugeicons/core-free-icons";
 import { Logo } from "@/components/brand/logo";
@@ -30,7 +29,7 @@ import mapaImg from "./images/mapa.png";
 import painelImg from "./images/painel.png";
 import relvaImg from "./images/relva.webp";
 import revisaoImg from "./images/revisao-escuro.png";
-import { Reveal, RiseTitle, SiteNav } from "./motion";
+import { CardStack, Carousel, Reveal, RiseTitle, SiteNav } from "./motion";
 
 /* ——— Conteúdo ——— */
 
@@ -68,17 +67,16 @@ const PRINCIPLES = [
   { icon: LockIcon, title: "Dados isolados", text: "Cada contabilista só vê as empresas a que tem acesso." },
 ];
 
-// TODO(preços): valores e limites de EXEMPLO, a definir pela equipa MIURA antes de publicar.
-/**
- * TODO: substituir por testemunhos reais, com autorização de quem os deu, e retirar `example`.
- * Enquanto `example` estiver activo, o cartão mostra a etiqueta "Exemplo".
- */
-const TESTIMONIALS: { quote: string; name: string; role: string; example?: boolean }[] = [
-  { quote: "Aqui fica a opinião de um contabilista sobre o tempo que hoje gasta a lançar facturas à mão.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
-  { quote: "Aqui fica o que achou de comparar a factura original com os campos lidos, lado a lado.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
-  { quote: "Aqui fica o que pensa de receber os mapas em Excel, prontos para lançar no Primavera.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
-];
+/** TODO(testemunhos): textos por preencher. Pôr aqui testemunhos reais, com autorização de quem os deu. */
+const TESTIMONIALS: { quote: string; name: string; role: string }[] = [
+  "Aqui fica a opinião de um contabilista sobre o tempo que hoje gasta a lançar facturas à mão.",
+  "Aqui fica o que achou de comparar a factura original com os campos lidos, lado a lado.",
+  "Aqui fica o que pensa de receber os mapas em Excel, prontos para lançar no Primavera.",
+  "Aqui fica o que acha de cada valor estar ligado à factura de onde veio.",
+  "Aqui fica a opinião sobre o MIURA sugerir e a decisão ser sempre do contabilista.",
+].map((quote) => ({ quote, name: "Nome do contabilista", role: "Gabinete, cidade" }));
 
+// TODO(preços): valores e limites de EXEMPLO, a definir pela equipa MIURA antes de publicar.
 const PLANS = [
   {
     name: "Essencial",
@@ -454,14 +452,9 @@ function ReviewShowcase() {
           <Reveal>
             <h2 className={cn(H2, "mx-auto max-w-[760px] text-balance")}>Rever uma factura demora segundos</h2>
             <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-night/75 sm:text-[18px]">Ao abrir uma linha do mapa, tem tudo lado a lado:</p>
-            <ul className="mx-auto mt-8 grid max-w-[980px] gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
-              {REVIEW_POINTS.map((p) => (
-                <li key={p} className="flex gap-2.5 rounded-[14px] bg-white/50 p-4 text-[15px] leading-snug text-night">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={20} className="shrink-0 text-brand-600" />
-                  {p}
-                </li>
-              ))}
-            </ul>
+            <div className="mt-14">
+              <CardStack items={REVIEW_POINTS} />
+            </div>
           </Reveal>
         </Container>
         <Reveal delay={150} variant="scale" className="relative mt-14 sm:mt-16">
@@ -485,39 +478,33 @@ function ReviewShowcase() {
 function Testimonials() {
   return (
     <section id="testemunhos" className="scroll-mt-24 pt-4 pb-24">
-      <Container>
-        <Reveal className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
-          <h2 className={H2}>O que dizem os contabilistas</h2>
-          <p className={cn(LEAD, "max-w-[520px] lg:justify-self-end")}>A opinião de quem fecha contas todos os meses sobre a ideia do MIURA.</p>
-        </Reveal>
-        <div className="mt-14 grid gap-4 lg:grid-cols-3">
+      <Reveal>
+        <Carousel
+          label="Testemunhos de contabilistas"
+          header={
+            <div>
+              <h2 className={H2}>O que dizem os contabilistas</h2>
+              <p className={cn(LEAD, "mt-5 max-w-[520px]")}>A opinião de quem fecha contas todos os meses sobre a ideia do MIURA.</p>
+            </div>
+          }
+        >
           {TESTIMONIALS.map((t, i) => {
             const featured = i === 0;
             return (
-              <Reveal key={t.quote} delay={i * 90}>
-                <figure className={cn("flex h-full flex-col rounded-[24px] p-7 sm:p-8", featured ? "bg-brand-600 text-white" : "bg-neutral-100")}>
-                  <div className="flex items-center justify-between">
-                    <HugeiconsIcon icon={QuoteUpIcon} size={30} className={featured ? "text-white/70" : "text-brand-600"} />
-                    {t.example && (
-                      <span className={cn("rounded-[8px] px-2.5 py-1 text-[13px] font-medium", featured ? "bg-white/15" : "bg-white text-neutral-600")}>Exemplo</span>
-                    )}
-                  </div>
-                  <blockquote className={cn(SERIF, "mt-8 text-[23px] leading-[1.3] tracking-[-0.01em] sm:text-[25px]")}>{t.quote}</blockquote>
-                  <figcaption className="mt-auto flex items-center gap-3 pt-10">
-                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", featured ? "bg-white/15" : "bg-white text-neutral-500")}>
-                      <HugeiconsIcon icon={UserIcon} size={21} />
-                    </span>
-                    <span className="text-[15px] leading-snug">
-                      <span className="block font-semibold">{t.name}</span>
-                      <span className={featured ? "text-white/75" : "text-neutral-600"}>{t.role}</span>
-                    </span>
+              <li key={t.quote} className="flex w-[82vw] max-w-[500px] shrink-0 snap-start">
+                <figure className={cn("flex w-full flex-col rounded-[24px] p-7 sm:p-9", featured ? "bg-brand-600 text-white" : "bg-neutral-100")}>
+                  <HugeiconsIcon icon={QuoteUpIcon} size={32} className={featured ? "text-white/70" : "text-brand-600"} />
+                  <blockquote className={cn(SERIF, "mt-8 text-[24px] leading-[1.3] tracking-[-0.01em] text-pretty sm:text-[28px]")}>{t.quote}</blockquote>
+                  <figcaption className="mt-auto pt-12 text-[15px] leading-snug">
+                    <span className="block font-semibold">{t.name}</span>
+                    <span className={featured ? "text-white/75" : "text-neutral-600"}>{t.role}</span>
                   </figcaption>
                 </figure>
-              </Reveal>
+              </li>
             );
           })}
-        </div>
-      </Container>
+        </Carousel>
+      </Reveal>
     </section>
   );
 }

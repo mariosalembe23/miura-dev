@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, CheckmarkCircle02Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +62,105 @@ export function RiseTitle({ text, className, delay = 0 }: { text: string; classN
   );
 }
 
+const STACK_MS = 2800;
+
+/**
+ * Cartões empilhados como notificações: o da frente sobe e sai, o seguinte avança, sem fim.
+ * Pára enquanto o rato está por cima. Com movimento reduzido, mostra a lista completa.
+ */
+export function CardStack({ items }: { items: string[] }) {
+  const [front, setFront] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = window.setInterval(() => setFront((f) => (f + 1) % items.length), STACK_MS);
+    return () => window.clearInterval(id);
+  }, [paused, items.length]);
+
+  return (
+    <>
+      <div
+        aria-hidden
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className="relative mx-auto h-[112px] max-w-[460px] motion-reduce:hidden"
+      >
+        {items.map((text, i) => {
+          const pos = (i - front + items.length) % items.length;
+          return (
+            <div
+              key={text}
+              data-pos={pos === items.length - 1 ? "out" : Math.min(pos, 3)}
+              className="stack-card absolute inset-x-0 top-0 flex h-[84px] items-center gap-3.5 rounded-[16px] bg-white px-5 text-left text-[16px] leading-snug font-medium text-night shadow-[0_14px_34px_-14px_rgba(20,50,80,0.4)]"
+            >
+              <HugeiconsIcon icon={CheckmarkCircle02Icon} size={24} className="shrink-0 text-brand-600" />
+              <span>{text}</span>
+            </div>
+          );
+        })}
+      </div>
+      <ul className="sr-only motion-reduce:not-sr-only motion-reduce:mx-auto motion-reduce:grid motion-reduce:max-w-[980px] motion-reduce:gap-3 motion-reduce:text-left sm:motion-reduce:grid-cols-2">
+        {items.map((text) => (
+          <li key={text} className="rounded-[14px] bg-white/60 p-4 text-[15px] leading-snug text-night">
+            {text}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Faixa horizontal com botões anterior/seguinte; também desliza com o dedo, o trackpad e o teclado. */
+export function Carousel({ label, header, children }: { label: string; header: React.ReactNode; children: React.ReactNode }) {
+  const track = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const update = () => setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  function move(direction: 1 | -1) {
+    const el = track.current;
+    const [a, b] = el ? Array.from(el.children, (c) => (c as HTMLElement).offsetLeft) : [];
+    if (!el || a === undefined || b === undefined) return;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * (b - a), behavior: smooth ? "smooth" : "auto" });
+  }
+
+  const button =
+    "grid size-12 cursor-pointer place-items-center rounded-[12px] bg-neutral-100 text-night transition-colors hover:bg-neutral-200 disabled:cursor-default disabled:text-neutral-300 disabled:hover:bg-neutral-100";
+
+  return (
+    <div role="region" aria-label={label}>
+      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-end justify-between gap-6 px-5 sm:px-8">
+        {header}
+        <div className="flex gap-2">
+          <button type="button" aria-label="Testemunho anterior" disabled={edge.start} onClick={() => move(-1)} className={button}>
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={22} />
+          </button>
+          <button type="button" aria-label="Testemunho seguinte" disabled={edge.end} onClick={() => move(1)} className={button}>
+            <HugeiconsIcon icon={ArrowRight01Icon} size={22} />
+          </button>
+        </div>
+      </div>
+      <ul ref={track} tabIndex={0} aria-label={label} className="site-track relative mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto outline-none">
+        {children}
+      </ul>
+    </div>
+  );
+}
+
 const NAV = [
   { label: "Como funciona", href: "#como-funciona" },
   { label: "Funcionalidades", href: "#funcionalidades" },
@@ -69,37 +168,9 @@ const NAV = [
   { label: "Perguntas", href: "#perguntas" },
 ];
 
-const NAV_IDS = NAV.map((n) => n.href.slice(1));
-
-/** Secção que está a meio do ecrã, para marcar a ligação activa. */
-function useActiveSection(ids: string[]) {
-  const [active, setActive] = useState("");
-  useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    els.forEach((e) => io.observe(e));
-    const onTop = () => {
-      if (window.scrollY < 200) setActive("");
-    };
-    window.addEventListener("scroll", onTop, { passive: true });
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onTop);
-    };
-  }, [ids]);
-  return active;
-}
-
-/** Navegação fixa: transparente sobre o hero, branca depois de descer; menu próprio no telemóvel. */
 export function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const active = useActiveSection(NAV_IDS);
   const solid = scrolled || open;
 
   useEffect(() => {
@@ -141,29 +212,19 @@ export function SiteNav() {
           <Logo className="h-[28px] sm:h-[30px]" />
         </Link>
 
-        <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
-          {NAV.map((n) => {
-            const isActive = active === n.href.slice(1);
-            return (
-              <a
-                key={n.href}
-                href={n.href}
-                aria-current={isActive ? "true" : undefined}
-                className={cn(
-                  "rounded-[10px] px-3.5 py-2 text-[15px] font-medium transition-colors",
-                  solid
-                    ? isActive
-                      ? "bg-brand-50 text-brand-700"
-                      : "text-neutral-700 hover:bg-neutral-100 hover:text-night"
-                    : isActive
-                      ? "bg-white/45 text-night"
-                      : "text-night/80 hover:bg-white/35 hover:text-night",
-                )}
-              >
-                {n.label}
-              </a>
-            );
-          })}
+        <nav aria-label="Principal" className="hidden items-center gap-3 lg:flex xl:gap-6">
+          {NAV.map((n) => (
+            <a
+              key={n.href}
+              href={n.href}
+              className={cn(
+                "rounded-[10px] px-4 py-2 text-[15px] font-medium transition-colors",
+                solid ? "text-neutral-700 hover:bg-neutral-100 hover:text-night" : "text-night/80 hover:bg-white/35 hover:text-night",
+              )}
+            >
+              {n.label}
+            </a>
+          ))}
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">

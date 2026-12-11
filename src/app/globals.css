@@ -270,6 +270,58 @@ html {
   transform: none;
 }
 
+/* Cartões empilhados (secção de revisão) */
+.stack-card {
+  transform-origin: center bottom;
+  transition:
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease,
+    background-color 0.5s ease;
+}
+.stack-card > * {
+  transition: opacity 0.35s ease;
+}
+.stack-card[data-pos="0"] {
+  z-index: 3;
+}
+.stack-card[data-pos="1"] {
+  z-index: 2;
+  transform: translateY(14px) scale(0.94);
+  background-color: rgb(255 255 255 / 0.75);
+}
+/* O último volta ao fundo da pilha já invisível, sem atravessar a frente */
+.stack-card[data-pos="2"],
+.stack-card[data-pos="3"] {
+  z-index: 1;
+  transform: translateY(28px) scale(0.88);
+  background-color: rgb(255 255 255 / 0.5);
+  transition:
+    transform 0s,
+    opacity 0.5s ease 0.15s;
+}
+.stack-card[data-pos="3"] {
+  opacity: 0;
+}
+.stack-card:not([data-pos="0"], [data-pos="out"]) > * {
+  opacity: 0;
+}
+.stack-card[data-pos="out"] {
+  z-index: 4;
+  opacity: 0;
+  transform: translateY(-44px) scale(0.97);
+}
+
+/* Faixa horizontal alinhada ao contentor, a sangrar até às margens do ecrã */
+.site-track {
+  --edge: max(1.25rem, calc((100vw - 1280px) / 2 + 2rem));
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+  scrollbar-width: none;
+}
+.site-track::-webkit-scrollbar {
+  display: none;
+}
+
 /* Deslocamento suave até às secções (só no site público) */
 html:has([data-site]) {
   scroll-behavior: smooth;

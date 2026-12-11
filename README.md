@@ -117,7 +117,7 @@ src/
 ## A confirmar antes de publicar
 
 - **Preços do site.** Os valores e limites em `PLANS`, em `src/features/site/home.tsx`, são de exemplo.
-- **Testemunhos do site.** `TESTIMONIALS`, no mesmo ficheiro, tem textos de exemplo com a etiqueta "Exemplo". Substituir por testemunhos reais e autorizados antes de publicar.
+- **Testemunhos do site.** `TESTIMONIALS`, no mesmo ficheiro, tem textos por preencher ("Aqui fica a opinião…"). Substituir por testemunhos reais e autorizados antes de publicar.
 - **Capturas do site.** As imagens em `src/features/site/images/` foram tiradas da aplicação com dados de demonstração e devem ser actualizadas quando o design mudar.
 - **Questões em aberto com contabilistas.** Ver a secção 9 do [CLAUDE.md](CLAUDE.md).
 
