@@ -133,7 +133,7 @@ export function SiteNav() {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,color] duration-300",
-        solid ? "bg-white/95 text-night shadow-[0_1px_0_rgba(14,14,16,0.08)] backdrop-blur-md" : "bg-transparent text-white",
+        solid ? "bg-white/95 text-night shadow-[0_1px_0_rgba(14,14,16,0.08)] backdrop-blur-md" : "bg-transparent text-night",
       )}
     >
       <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between gap-6 px-5 sm:h-24 sm:px-8">
@@ -156,8 +156,8 @@ export function SiteNav() {
                       ? "bg-brand-50 text-brand-700"
                       : "text-neutral-700 hover:bg-neutral-100 hover:text-night"
                     : isActive
-                      ? "bg-white/15 text-white"
-                      : "text-white/90 hover:bg-white/10 hover:text-white",
+                      ? "bg-white/45 text-night"
+                      : "text-night/80 hover:bg-white/35 hover:text-night",
                 )}
               >
                 {n.label}
@@ -171,7 +171,7 @@ export function SiteNav() {
             href="/entrar"
             className={cn(
               "hidden h-11 items-center rounded-[10px] px-6 text-[15px] font-medium transition-colors sm:inline-flex",
-              solid ? "bg-neutral-100 text-night hover:bg-neutral-200" : "bg-white/15 text-white hover:bg-white/25",
+              solid ? "bg-neutral-100 text-night hover:bg-neutral-200" : "bg-white/50 text-night hover:bg-white/80",
             )}
           >
             Entrar
@@ -180,7 +180,7 @@ export function SiteNav() {
             href="/entrar?modo=criar"
             className={cn(
               "hidden h-11 items-center rounded-[10px] px-5 text-[15px] font-semibold transition-colors min-[400px]:inline-flex",
-              solid ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-white text-night hover:bg-brand-50",
+              solid ? "bg-brand-600 text-white hover:bg-brand-700" : "bg-night text-white hover:bg-neutral-800",
             )}
           >
             Criar conta
@@ -193,7 +193,7 @@ export function SiteNav() {
             onClick={() => setOpen((o) => !o)}
             className={cn(
               "grid size-11 place-items-center rounded-[10px] transition-colors lg:hidden",
-              solid ? "bg-neutral-100 text-night hover:bg-neutral-200" : "bg-white/15 text-white hover:bg-white/25",
+              solid ? "bg-neutral-100 text-night hover:bg-neutral-200" : "bg-white/50 text-night hover:bg-white/80",
             )}
           >
             <HugeiconsIcon icon={open ? Cancel01Icon : Menu01Icon} size={22} />

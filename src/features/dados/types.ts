@@ -104,10 +104,13 @@ export type Asset = {
   state: AssetState;
 };
 
+/** Um balancete por empresa e data de referência (dia anterior ao início do período). */
 export type BalanceteState = {
   empresaId: string;
   fileName: string;
   referenceDate: string;
+  /** Ficheiro recebido mas ainda não lido: `lines` está vazio e nada pode ser validado */
+  awaitingRead?: boolean;
   lines: { account: string; name: string; debitCents: number; creditCents: number }[];
   /** Anomalias que o contabilista já analisou (por conta+regra) */
   acknowledged: string[];

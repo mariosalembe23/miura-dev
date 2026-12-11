@@ -18,6 +18,7 @@ import { SEED_ASSETS, SEED_BALANCETES, SEED_DOCS, SEED_HISTORY } from "./seed";
 import { REVIEW_LABEL, accountLabel } from "./derive";
 import type { Account, Asset, BalanceteState, Doc, ExportRecord, FieldKey, HistoryEntry, Journal, ReviewState } from "./types";
 import { FIELD_LABEL } from "./derive";
+import { formatDate } from "@/lib/format";
 import { parseKz } from "@/lib/rules/money";
 import { parseDatePt } from "@/lib/rules/normalize";
 
@@ -42,8 +43,9 @@ type Store = {
   updateAsset: (id: string, patch: Partial<Pick<Asset, "usefulLifeYears" | "location" | "state" | "name">>) => void;
   addAccount: (empresaId: string, account: Account) => void;
   addJournal: (empresaId: string, journal: Journal) => void;
-  ackBalanceteIssue: (empresaId: string, key: string) => void;
-  confirmBalancete: (empresaId: string) => void;
+  saveBalancete: (empresaId: string, referenceDate: string, fileName: string) => void;
+  ackBalanceteIssue: (empresaId: string, referenceDate: string, key: string) => void;
+  confirmBalancete: (empresaId: string, referenceDate: string) => void;
   recordExport: (r: Omit<ExportRecord, "id" | "user" | "at">) => void;
 };
 
@@ -104,7 +106,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       batchesRef.current = next;
       setBatches(next);
       for (const b of finished) {
-        toast.success(`Lote ${b.code} processado`, { description: `${b.documentCount} documentos prontos para revisão.` });
+        toast.success(`Envio ${b.code} processado`, { description: `${b.documentCount} documentos prontos para revisão.` });
       }
     }, TICK_MS);
     return () => window.clearInterval(id);
@@ -135,7 +137,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const next = Math.max(0, ...batchesRef.current.map((b) => Number(b.code.slice(-4)) || 0)) + 1;
       const batch: Batch = {
         id: crypto.randomUUID(),
-        code: `LT-${year}-${String(next).padStart(4, "0")}`,
+        code: `ENV-${year}-${String(next).padStart(4, "0")}`,
         empresaId: current.id,
         kind: input.kind,
         periodStart: input.periodStart,
@@ -251,14 +253,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       log({ entity: "diario", entityId: empresaId, field: "Novo diário", before: null, after: `${journal.code} ${journal.name}` });
     },
 
-    ackBalanceteIssue(empresaId, key) {
-      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId ? { ...b, acknowledged: [...new Set([...b.acknowledged, key])] } : b)));
-      log({ entity: "balancete", entityId: empresaId, field: "Anomalia analisada", before: null, after: key });
+    saveBalancete(empresaId, referenceDate, fileName) {
+      const previous = balancetes.find((b) => b.empresaId === empresaId && b.referenceDate === referenceDate);
+      // TODO(Supabase): guardar o ficheiro no Storage e pô-lo na fila de leitura.
+      const saved: BalanceteState = { empresaId, referenceDate, fileName, lines: [], acknowledged: [], awaitingRead: true };
+      setBalancetes((prev) => [...prev.filter((b) => !(b.empresaId === empresaId && b.referenceDate === referenceDate)), saved]);
+      log({ entity: "balancete", entityId: empresaId, field: `Balancete de ${formatDate(referenceDate)}`, before: previous?.fileName ?? null, after: fileName });
+      if (previous?.confirmedAt) {
+        log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDate(referenceDate)}`, before: "Confirmados", after: "Por confirmar" });
+      }
     },
 
-    confirmBalancete(empresaId) {
-      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId ? { ...b, confirmedBy: CURRENT_USER.name, confirmedAt: nowIso() } : b)));
-      log({ entity: "balancete", entityId: empresaId, field: "Saldos iniciais", before: "Por confirmar", after: "Confirmados" });
+    ackBalanceteIssue(empresaId, referenceDate, key) {
+      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, acknowledged: [...new Set([...b.acknowledged, key])] } : b)));
+      log({ entity: "balancete", entityId: empresaId, field: `Anomalia analisada no balancete de ${formatDate(referenceDate)}`, before: null, after: key });
+    },
+
+    confirmBalancete(empresaId, referenceDate) {
+      setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, confirmedBy: CURRENT_USER.name, confirmedAt: nowIso() } : b)));
+      log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDate(referenceDate)}`, before: "Por confirmar", after: "Confirmados" });
     },
 
     recordExport(r) {
@@ -281,6 +294,7 @@ export function useEmpresaData() {
   const s = useStore();
   const accounts = s.accounts[current.id] ?? PGC_DEFAULT;
   const batches = s.batches.filter((b) => b.empresaId === current.id);
+  const balancetes = s.balancetes.filter((b) => b.empresaId === current.id).sort((a, b) => b.referenceDate.localeCompare(a.referenceDate));
   return {
     empresa: current,
     accounts,
@@ -288,7 +302,10 @@ export function useEmpresaData() {
     batches,
     docs: s.docs.filter((d) => d.empresaId === current.id),
     assets: s.assets.filter((a) => a.empresaId === current.id),
-    balancete: s.balancetes.find((b) => b.empresaId === current.id) ?? null,
+    /** Todos os balancetes da empresa, do mais recente para o mais antigo */
+    balancetes,
+    /** O mais recente já lido, com contas e saldos */
+    balancete: balancetes.find((b) => !b.awaitingRead) ?? null,
     exports: s.exports.filter((x) => x.empresaId === current.id),
     ctxFor: (d: Doc) => ({ empresa: current, accounts, batch: s.batches.find((b) => b.id === d.batchId) }),
   };

@@ -25,10 +25,10 @@ type Notice = { id: string; day: Day; time: string; icon: typeof Alert02Icon; to
 // Notificações de exemplo. Com o Supabase: tabela de notificações por contabilista (RLS),
 // geradas pelo worker do pipeline e agrupadas por dia.
 const NOTICES: Notice[] = [
-  { id: "n1", day: "Hoje", time: "10:12", icon: Loading03Icon, title: "Lote LT-2026-0014 em processamento", text: "142 documentos de compras de Novembro · etapa de validação.", href: "/documentos/lotes" },
+  { id: "n1", day: "Hoje", time: "10:12", icon: Loading03Icon, title: "Envio ENV-2026-0014 em processamento", text: "142 documentos de compras de Novembro · etapa de validação.", href: "/documentos/carregar" },
   { id: "n2", day: "Hoje", time: "09:40", icon: Alert02Icon, tone: "amber", title: "Factura sem NIF do emitente", text: "FT 2026/077 · Limpezas Maianga requer revisão.", href: "/revisao?doc=d-106" },
   { id: "n3", day: "Hoje", time: "09:38", icon: MultiplicationSignCircleIcon, tone: "red", title: "Documento não conforme", text: "PF 2026/019 é uma proforma e fica fora dos mapas.", href: "/revisao?doc=d-107" },
-  { id: "n4", day: "Ontem", time: "17:55", icon: CheckListIcon, title: "Lote LT-2026-0013 pronto para revisão", text: "16 documentos de compras aguardam a sua aprovação.", href: "/revisao" },
+  { id: "n4", day: "Ontem", time: "17:55", icon: CheckListIcon, title: "Envio ENV-2026-0013 pronto para revisão", text: "16 documentos de compras aguardam a sua aprovação.", href: "/revisao" },
   { id: "n5", day: "Ontem", time: "17:54", icon: Alert02Icon, tone: "amber", title: "Conta sugerida não existe no plano", text: "FT 2026/1450 · a IA sugere criar a subconta 75.2.34.", href: "/revisao?doc=d-112" },
   { id: "n6", day: "Esta semana", time: "Seg, 11:20", icon: Package01Icon, title: "2 possíveis activos fixos", text: "Computador portátil e ar condicionado · decida depois de aprovar.", href: "/mapas/meios-fixos" },
   { id: "n7", day: "Esta semana", time: "Seg, 09:05", icon: BalanceScaleIcon, title: "Balancete de Outubro por confirmar", text: "Equilibrado, com 1 anomalia por analisar (conta 47.1).", href: "/balancete" },

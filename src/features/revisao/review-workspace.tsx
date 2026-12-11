@@ -115,9 +115,9 @@ export function ReviewWorkspace() {
     return (
       <div className="rounded-[16px] border border-dashed border-neutral-300 px-6 py-16 text-center">
         <p className="text-[17px] font-medium">Sem documentos para rever em {empresa.name}</p>
-        <p className="mt-1 text-[15px] text-neutral-500">Quando um lote terminar o processamento, os documentos aparecem aqui.</p>
+        <p className="mt-1 text-[15px] text-neutral-500">Quando um envio terminar o processamento, os documentos aparecem aqui.</p>
         <Button asChild className="mt-5">
-          <Link href="/documentos/lotes">Carregar documentos</Link>
+          <Link href="/documentos/carregar">Carregar documentos</Link>
         </Button>
       </div>
     );

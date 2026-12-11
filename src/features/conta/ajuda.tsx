@@ -72,7 +72,7 @@ export function Ajuda() {
             </Field>
             <Field>
               <FieldLabel htmlFor="h-msg">Mensagem</FieldLabel>
-              <Textarea id="h-msg" rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Indique a empresa, o lote ou o n.º da factura, se aplicável." />
+              <Textarea id="h-msg" rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Indique a empresa, o envio ou o n.º da factura, se aplicável." />
             </Field>
             {error && <FieldError>{error}</FieldError>}
             <div className="flex justify-end">

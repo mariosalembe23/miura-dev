@@ -232,7 +232,7 @@ export function EmpresasPage() {
                 <th className={th}>Ramo de actividade</th>
                 <th className={th}>IVA</th>
                 <th className={th}>Imposto Industrial</th>
-                <th className={cn(th, "text-right")}>Lotes</th>
+                <th className={cn(th, "text-right")}>Envios</th>
                 <th className={cn(th, "text-right")}>Por rever</th>
                 <th className={th}>Estado</th>
               </tr>

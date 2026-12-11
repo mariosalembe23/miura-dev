@@ -7,8 +7,7 @@ export const newBatchSchema = z
     kind: z.enum(["compras", "vendas", "misto"], { message: "Seleccione o tipo de documentos" }),
     periodStart: isoDate,
     periodEnd: isoDate,
-    documentCount: z.number().int().min(1, "Seleccione uma pasta com pelo menos um documento válido"),
-    balanceteName: z.string().min(1, "Anexe o balancete mais recente"),
+    documentCount: z.number().int().min(1, "Adicione pelo menos um documento em PDF, JPG, JPEG ou PNG"),
     notes: z.string().max(500, "Máximo de 500 caracteres").optional(),
   })
   .refine((v) => v.periodEnd >= v.periodStart, {

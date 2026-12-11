@@ -5,10 +5,9 @@ export const DOCUMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"] as const;
 /** Formatos aceites para o balancete. */
 export const BALANCETE_EXTENSIONS = ["xlsx", "xls", "csv", "pdf"] as const;
 
-export type SelectedFile = { name: string; path: string; size: number };
+export type SelectedFile = { name: string; path: string; size: number; /** Identifica o ficheiro na selecção: dois ficheiros soltos podem ter o mesmo nome */ key: string };
 
 export type FolderAnalysis = {
-  rootName: string | null;
   accepted: Array<SelectedFile & { kind: DocumentKind | null }>;
   rejected: SelectedFile[];
   byKind: Record<DocumentKind | "sem_tipo", number>;
@@ -20,7 +19,7 @@ export function extensionOf(name: string): string {
   return i === -1 ? "" : name.slice(i + 1).toLowerCase();
 }
 
-function isHidden(path: string): boolean {
+export function isHidden(path: string): boolean {
   return path.split("/").some((seg) => seg.startsWith("."));
 }
 
@@ -38,10 +37,9 @@ export function kindFromPath(path: string): DocumentKind | null {
   return null;
 }
 
-/** Função pura: classifica os ficheiros de uma pasta seleccionada. */
+/** Função pura: classifica os ficheiros seleccionados (soltos ou de pastas). */
 export function analyzeFolder(files: SelectedFile[]): FolderAnalysis {
   const result: FolderAnalysis = {
-    rootName: null,
     accepted: [],
     rejected: [],
     byKind: { compras: 0, vendas: 0, sem_tipo: 0 },
@@ -49,9 +47,6 @@ export function analyzeFolder(files: SelectedFile[]): FolderAnalysis {
   };
 
   for (const file of files) {
-    if (result.rootName === null && file.path.includes("/")) {
-      result.rootName = file.path.split("/")[0];
-    }
     if (isHidden(file.path)) continue;
 
     const ext = extensionOf(file.name);

@@ -18,7 +18,7 @@ export default function Page() {
         actions={
           <>
             <Button asChild variant="outline" size="lg">
-              <Link href="/documentos/lotes">
+              <Link href="/documentos/carregar">
                 <HugeiconsIcon icon={Upload04Icon} size={18} />
                 Carregar
               </Link>

@@ -38,7 +38,7 @@ export function DocumentsTable() {
   const { docs, batches, empresa, ctxFor } = useEmpresaData();
   const [view, setView] = useState<View>("todos");
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const [batch, setBatch] = useState(params.get("lote") ?? "todos");
+  const [batch, setBatch] = useState(params.get("envio") ?? "todos");
   const [review, setReview] = useState<ReviewState | "todos">("todos");
   const [page, setPage] = useState(1);
 
@@ -74,11 +74,11 @@ export function DocumentsTable() {
         <SearchField value={query} onChange={(v) => (setQuery(v), reset())} placeholder="Número, nome, NIF ou descrição…" className="sm:w-96" />
         <div className="flex flex-wrap gap-2">
           <Select value={batch} onValueChange={(v) => (setBatch(v), reset())}>
-            <SelectTrigger aria-label="Filtrar por lote" className="h-10 w-48 text-[14px]">
+            <SelectTrigger aria-label="Filtrar por envio" className="h-10 w-48 text-[14px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper" align="end">
-              <SelectItem value="todos">Todos os lotes</SelectItem>
+              <SelectItem value="todos">Todos os envios</SelectItem>
               {batches.map((b) => (
                 <SelectItem key={b.id} value={b.id}>
                   {b.code}
@@ -114,7 +114,7 @@ export function DocumentsTable() {
                 </Th>
                 <Th icon={CheckmarkCircle02Icon}>Validação</Th>
                 <Th icon={Clock01Icon}>Revisão</Th>
-                <Th icon={Folder01Icon}>Lote</Th>
+                <Th icon={Folder01Icon}>Envio</Th>
                 <th scope="col" className={cn(th, "w-12")}>
                   <span className="sr-only">Abrir</span>
                 </th>

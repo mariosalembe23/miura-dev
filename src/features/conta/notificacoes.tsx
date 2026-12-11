@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
 const EVENTS = [
-  { key: "lote", label: "Lote processado", text: "Quando um lote termina a leitura, validação e classificação." },
+  { key: "lote", label: "Envio processado", text: "Quando um envio termina a leitura, validação e classificação." },
   { key: "revisao", label: "Documentos que requerem revisão", text: "Facturas com campos incertos ou questões na validação." },
   { key: "nao_conforme", label: "Documentos não conformes", text: "Documentos que não podem ser reconhecidos (ex.: proformas)." },
   { key: "balancete", label: "Balancete por confirmar", text: "Anomalias no balancete ou saldos iniciais por confirmar." },

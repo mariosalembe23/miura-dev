@@ -5,7 +5,7 @@ import {
   CheckListIcon,
   Download04Icon,
   File02Icon,
-  Folder01Icon,
+  FileUploadIcon,
   Home01Icon,
   Invoice03Icon,
   Note01Icon,
@@ -17,24 +17,22 @@ type IconSvg = typeof Home01Icon;
 export type NavItem = { label: string; href: string; icon: IconSvg; badge?: "review" };
 export type NavSection = { title: string; items: NavItem[] };
 
+/** A ordem das secções segue o trabalho do contabilista: carregar, rever, exportar. */
 export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "Principal",
-    items: [
-      { label: "Painel", href: "/painel", icon: Home01Icon },
-      { label: "Empresas", href: "/empresas", icon: Building03Icon },
-      { label: "Revisão", href: "/revisao", icon: CheckListIcon, badge: "review" },
-    ],
+    title: "Início",
+    items: [{ label: "Painel", href: "/painel", icon: Home01Icon }],
   },
   {
-    title: "Documentos",
+    title: "Trabalho do mês",
     items: [
-      { label: "Lotes", href: "/documentos/lotes", icon: Folder01Icon },
+      { label: "Carregar documentos", href: "/documentos/carregar", icon: FileUploadIcon },
+      { label: "Revisão", href: "/revisao", icon: CheckListIcon, badge: "review" },
       { label: "Todos os documentos", href: "/documentos", icon: File02Icon },
     ],
   },
   {
-    title: "Mapas",
+    title: "Resultados",
     items: [
       { label: "Receitas e despesas", href: "/mapas/receitas-despesas", icon: Invoice03Icon },
       { label: "Meios fixos", href: "/mapas/meios-fixos", icon: PackageIcon },
@@ -42,8 +40,9 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "Contabilidade",
+    title: "Configuração da empresa",
     items: [
+      { label: "Empresas", href: "/empresas", icon: Building03Icon },
       { label: "Plano de contas", href: "/contabilidade/plano-contas", icon: BookOpen01Icon },
       { label: "Diários", href: "/contabilidade/diarios", icon: Note01Icon },
       { label: "Balancete", href: "/balancete", icon: BalanceScaleIcon },

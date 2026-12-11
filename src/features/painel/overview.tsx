@@ -38,7 +38,7 @@ export function Overview() {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Documentos no período" icon={File02Icon} value={docs.length} hint={`${batches.length} lotes · ${processing} em processamento`} />
+        <StatCard label="Documentos no período" icon={File02Icon} value={docs.length} hint={`${batches.length} ${batches.length === 1 ? "envio" : "envios"} · ${processing} em processamento`} />
         <StatCard label="Requer revisão" icon={Alert02Icon} value={by("requer_revisao")} meter={{ value: by("requer_revisao"), total: docs.length }} hint={`${by("conforme")} conformes`} delay={50} />
         <StatCard label="Não conformes" icon={MultiplicationSignCircleIcon} value={by("nao_conforme")} meter={{ value: by("nao_conforme"), total: docs.length }} hint="ficam fora dos mapas" delay={100} />
         <StatCard label="Aprovados" icon={TickDouble02Icon} value={approved} meter={{ value: approved, total: docs.length }} hint={`${docs.length - approved} por aprovar`} delay={150} />

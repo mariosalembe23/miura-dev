@@ -15,13 +15,21 @@ import {
   FileSearchIcon,
   FolderUploadIcon,
   LockIcon,
+  QuoteUpIcon,
   ScanIcon,
+  UserIcon,
   Xls02Icon,
 } from "@hugeicons/core-free-icons";
 import { Logo } from "@/components/brand/logo";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ReviewPill, ValidationPill } from "@/features/dados/ui";
 import { cn } from "@/lib/utils";
+import activosImg from "./images/activos.png";
+import ceuImg from "./images/ceu.jpg";
+import mapaImg from "./images/mapa.png";
+import painelImg from "./images/painel.png";
+import relvaImg from "./images/relva.webp";
+import revisaoImg from "./images/revisao-escuro.png";
 import { Reveal, RiseTitle, SiteNav } from "./motion";
 
 /* ——— Conteúdo ——— */
@@ -34,7 +42,7 @@ const FACTS = [
 ];
 
 const STEPS = [
-  { icon: FolderUploadIcon, title: "Envie a pasta", text: "Escolha a pasta da empresa, organizada por ano e tipo, junte o balancete e indique o período." },
+  { icon: FolderUploadIcon, title: "Carregue os documentos", text: "Arraste uma factura, várias ou a pasta inteira da empresa e indique o período." },
   { icon: ScanIcon, title: "O MIURA prepara", text: "Lê cada factura, verifica as regras e sugere o diário e as contas a débito e a crédito." },
   { icon: CheckListIcon, title: "Revê e aprova", text: "Compara cada valor com a factura original, corrige o que for preciso e aprova." },
   { icon: Xls02Icon, title: "Exporta", text: "Descarrega os mapas em Excel e lança no Primavera, como já faz hoje." },
@@ -61,6 +69,16 @@ const PRINCIPLES = [
 ];
 
 // TODO(preços): valores e limites de EXEMPLO, a definir pela equipa MIURA antes de publicar.
+/**
+ * TODO: substituir por testemunhos reais, com autorização de quem os deu, e retirar `example`.
+ * Enquanto `example` estiver activo, o cartão mostra a etiqueta "Exemplo".
+ */
+const TESTIMONIALS: { quote: string; name: string; role: string; example?: boolean }[] = [
+  { quote: "Aqui fica a opinião de um contabilista sobre o tempo que hoje gasta a lançar facturas à mão.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
+  { quote: "Aqui fica o que achou de comparar a factura original com os campos lidos, lado a lado.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
+  { quote: "Aqui fica o que pensa de receber os mapas em Excel, prontos para lançar no Primavera.", name: "Nome do contabilista", role: "Gabinete, cidade", example: true },
+];
+
 const PLANS = [
   {
     name: "Essencial",
@@ -139,6 +157,7 @@ export function SiteHome() {
         <Features />
         <ReviewShowcase />
         <Principles />
+        <Testimonials />
         <Pricing />
         <Questions />
       </main>
@@ -151,9 +170,12 @@ function Container({ className, children }: { className?: string; children: Reac
   return <div className={cn("mx-auto w-full max-w-[1280px] px-5 sm:px-8", className)}>{children}</div>;
 }
 
-const H2 = "text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[40px] lg:text-[46px]";
+/** Serifada dos títulos do site (a mesma do hero); o texto corrido fica em Jakarta. */
+const SERIF = "font-[family-name:var(--font-hero)] font-medium lining-nums";
+const H2 = cn(SERIF, "text-balance text-[36px] leading-[1.06] tracking-[-0.03em] sm:text-[46px] lg:text-[54px]");
 const LEAD = "text-[17px] leading-relaxed text-neutral-600 sm:text-[18px]";
-const H3 = "text-[24px] leading-tight font-semibold tracking-[-0.02em] sm:text-[26px]";
+const H3 = cn(SERIF, "text-[27px] leading-[1.12] tracking-[-0.02em] sm:text-[30px]");
+const H3_SMALL = cn(SERIF, "text-[24px] leading-[1.15] tracking-[-0.015em] sm:text-[26px]");
 
 function PrimaryButton({ href, children, inverse }: { href: string; children: React.ReactNode; inverse?: boolean }) {
   return (
@@ -175,39 +197,50 @@ function delay(ms: number) {
 
 /* ——— Hero ——— */
 
-/** Linhas verticais discretas, alinhadas ao contentor (fundos indigo). */
-function GridLines() {
+/**
+ * Céu atrás e colina de relva à frente do que estiver na secção (que tem de ser `relative isolate`).
+ * Fotografias CC0 (Wikimedia Commons): "Verdant hill by a forest", de Ashim D'Silva,
+ * e "Backdrop - Autumn Field - 24", de Sergej Majboroda (Poly Haven), recortadas e tratadas.
+ */
+function Sky({ priority }: { priority?: boolean }) {
+  return <Image src={ceuImg} alt="" fill priority={priority} sizes="100vw" className="-z-10 object-cover" />;
+}
+
+function Hill({ priority }: { priority?: boolean }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      <div className="mx-auto grid h-full max-w-[1280px] grid-cols-4 px-5 sm:px-8 lg:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <span key={i} className={cn("border-l border-white/[0.07]", i === 5 && "border-r", i >= 4 && "max-lg:hidden", i === 3 && "max-lg:border-r")} />
-        ))}
-      </div>
-    </div>
+    <Image
+      src={relvaImg}
+      alt=""
+      priority={priority}
+      sizes="(min-width: 900px) 100vw, 900px"
+      className="pointer-events-none absolute bottom-[min(-1px,calc((1440px-100vw)*0.25))] left-1/2 h-auto w-full max-w-none min-w-[900px] -translate-x-1/2"
+    />
   );
 }
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-brand-600 pt-32 sm:pt-40">
-      <GridLines />
+    <section className="relative isolate overflow-hidden bg-[#a9c9e4] pt-28 sm:pt-36 lg:pt-40">
+      <Sky priority />
 
-      <Container className="relative text-center">
+      <Container className="text-center">
         <RiseTitle
           text="Das facturas ao Primavera, sem digitar"
-          className="mx-auto max-w-[900px] text-[40px] leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-white sm:text-[56px] lg:text-[68px]"
+          className={cn(SERIF, "mx-auto max-w-[740px] text-[46px] leading-[1.02] tracking-[-0.035em] text-balance text-night sm:text-[64px] lg:text-[74px]")}
         />
-        <p className="fade-up mx-auto mt-8 max-w-[680px] text-[17px] text-balance leading-relaxed text-white/80 sm:text-[19px]" style={delay(450)}>
+        <p className="fade-up mx-auto mt-5 max-w-[620px] text-[17px] leading-relaxed text-balance text-night/75 sm:text-[18px]" style={delay(450)}>
           O MIURA lê, valida e classifica as facturas de compras e vendas. Você revê, corrige e aprova, e exporta os mapas prontos para lançar.
         </p>
-        <div className="fade-up mx-auto mt-10 grid max-w-[320px] gap-3 sm:flex sm:max-w-none sm:justify-center" style={delay(600)}>
-          <PrimaryButton href="/entrar?modo=criar" inverse>
+        <div className="fade-up mx-auto mt-7 grid max-w-[320px] gap-3 sm:flex sm:max-w-none sm:justify-center" style={delay(600)}>
+          <Link
+            href="/entrar?modo=criar"
+            className="inline-flex h-12 items-center justify-center rounded-[10px] bg-night px-7 text-[15px] font-semibold text-white shadow-[0_8px_20px_-8px_rgba(14,14,16,0.5)] transition-colors hover:bg-neutral-800"
+          >
             Começar agora
-          </PrimaryButton>
+          </Link>
           <a
             href="#como-funciona"
-            className="inline-flex h-12 items-center justify-center gap-1.5 rounded-[12px] bg-white/15 px-6 text-[15px] font-semibold text-white ring-1 ring-white/25 transition-colors ring-inset hover:bg-white/25"
+            className="inline-flex h-12 items-center justify-center gap-1.5 rounded-[10px] bg-white/60 px-6 text-[15px] font-semibold text-night transition-colors hover:bg-white/85"
           >
             Como funciona
             <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
@@ -215,26 +248,19 @@ function Hero() {
         </div>
       </Container>
 
-      <div className="relative mt-12 sm:mt-14">
-          <Container>
-            <div className="relative mx-auto max-w-[1216px]">
-              <div>
-                <div className="aspect-[1.85] overflow-hidden rounded-t-[24px] bg-white/30 p-2 pb-0 ring-1 ring-white/30 sm:p-3 sm:pb-0">
-                  <Image
-                    src="/site/painel.png"
-                    alt="Painel de trabalho do MIURA com o estado dos documentos do período"
-                    width={2560}
-                    height={1600}
-                    priority
-                    sizes="(min-width: 1280px) 1216px, 100vw"
-                    className="block h-auto w-full rounded-t-[14px]"
-                  />
-                </div>
-              </div>
+      <Container className="mt-10 sm:mt-11">
+        <div className="mx-auto aspect-[1.1] max-w-[1080px] overflow-hidden rounded-t-[14px] bg-white shadow-[0_30px_80px_-20px_rgba(20,50,80,0.35)] sm:aspect-[1.95] sm:rounded-t-[18px]">
+          <Image
+            src={painelImg}
+            alt="Painel de trabalho do MIURA com o estado dos documentos do período"
+            priority
+            sizes="(min-width: 1144px) 1080px, (min-width: 640px) 100vw, 150vw"
+            className="block h-full w-full object-cover object-left-top"
+          />
+        </div>
+      </Container>
 
-            </div>
-          </Container>
-      </div>
+      <Hill priority />
     </section>
   );
 }
@@ -246,7 +272,7 @@ function Statement() {
     <section aria-label="Feito para Angola" className="py-28 sm:py-36">
       <Container>
         <Reveal>
-          <p className="max-w-[980px] text-[26px] leading-[1.2] font-semibold tracking-[-0.025em] sm:text-[34px] lg:text-[40px]">
+          <p className={cn(SERIF, "max-w-[980px] text-[30px] leading-[1.15] tracking-[-0.025em] sm:text-[40px] lg:text-[48px]")}>
             Feito para a contabilidade angolana.{" "}
             <span className="text-neutral-400">Plano de contas do PGC, IVA a 14% e mapas no formato que o Primavera espera.</span>
           </p>
@@ -254,7 +280,7 @@ function Statement() {
         <div className="mt-20 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {FACTS.map((f, i) => (
             <Reveal key={f.value} delay={i * 90} className="border-t border-neutral-200 pt-6">
-              <p className="text-[40px] leading-none font-semibold tracking-[-0.03em] text-brand-600 lg:text-[48px]">{f.value}</p>
+              <p className={cn(SERIF, "text-[46px] leading-none tracking-[-0.03em] text-brand-600 lg:text-[56px]")}>{f.value}</p>
               <p className="mt-4 max-w-[260px] text-[17px] leading-relaxed text-neutral-600">{f.label}</p>
             </Reveal>
           ))}
@@ -270,7 +296,9 @@ function HowItWorks() {
       <Container className="grid gap-12 lg:grid-cols-[5fr_7fr] lg:gap-20">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <Reveal>
-            <h2 className={H2}>Quatro passos. A decisão é sempre sua.</h2>
+            <h2 className={H2}>
+              Quatro passos. <br />A decisão é sempre&nbsp;sua.
+            </h2>
             <p className={cn(LEAD, "mt-6 max-w-[440px]")}>Os documentos chegam organizados. O MIURA faz o trabalho repetitivo que vem a seguir.</p>
           </Reveal>
         </div>
@@ -317,10 +345,8 @@ function Features() {
               <div className="mt-auto pl-8 sm:pl-10">
                 <div className="overflow-hidden rounded-tl-[18px] shadow-[0_20px_50px_-20px_rgba(14,14,16,0.25)]">
                   <Image
-                    src="/site/mapa.png"
+                    src={mapaImg}
                     alt="Mapa de receitas e despesas com as facturas do mês"
-                    width={1804}
-                    height={1040}
                     sizes="(min-width: 1024px) 900px, 130vw"
                     className="block h-auto w-[130%] max-w-none"
                   />
@@ -392,10 +418,8 @@ function Features() {
               <div className="mt-auto pb-8 pl-8 sm:pb-10 sm:pl-10">
                 <div className="overflow-hidden rounded-l-[18px] shadow-[0_20px_50px_-20px_rgba(14,14,16,0.25)]">
                   <Image
-                    src="/site/activos.png"
+                    src={activosImg}
                     alt="Mapa de meios fixos com os activos aprovados"
-                    width={1804}
-                    height={624}
                     sizes="(min-width: 1024px) 900px, 130vw"
                     className="block h-auto w-[130%] max-w-none"
                   />
@@ -410,7 +434,7 @@ function Features() {
                 <span className="grid size-12 place-items-center rounded-full bg-white text-brand-600">
                   <HugeiconsIcon icon={f.icon} size={26} />
                 </span>
-                <h3 className="mt-8 text-[20px] leading-tight font-semibold tracking-[-0.02em] sm:text-[22px]">{f.title}</h3>
+                <h3 className={cn(H3_SMALL, "mt-8")}>{f.title}</h3>
                 <p className="mt-3 text-[17px] leading-relaxed text-neutral-600">{f.text}</p>
               </article>
             </Reveal>
@@ -424,16 +448,16 @@ function Features() {
 function ReviewShowcase() {
   return (
     <section className="px-3 py-12 sm:px-4">
-      <div className="relative overflow-hidden rounded-[28px] bg-brand-600 pt-16 text-white sm:rounded-[40px] sm:pt-24">
-        <GridLines />
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-[#a9c9e4] pt-16 sm:rounded-[40px] sm:pt-24">
+        <Sky />
         <Container className="relative text-center">
           <Reveal>
             <h2 className={cn(H2, "mx-auto max-w-[760px] text-balance")}>Rever uma factura demora segundos</h2>
-            <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-white/80 sm:text-[18px]">Ao abrir uma linha do mapa, tem tudo lado a lado:</p>
+            <p className="mx-auto mt-5 max-w-[560px] text-[17px] leading-relaxed text-night/75 sm:text-[18px]">Ao abrir uma linha do mapa, tem tudo lado a lado:</p>
             <ul className="mx-auto mt-8 grid max-w-[980px] gap-3 text-left sm:grid-cols-2 lg:grid-cols-4">
               {REVIEW_POINTS.map((p) => (
-                <li key={p} className="flex gap-2.5 rounded-[14px] bg-white/10 p-4 text-[15px] leading-snug text-white/90 ring-1 ring-white/15 ring-inset">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={20} className="shrink-0 text-white" />
+                <li key={p} className="flex gap-2.5 rounded-[14px] bg-white/50 p-4 text-[15px] leading-snug text-night">
+                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={20} className="shrink-0 text-brand-600" />
                   {p}
                 </li>
               ))}
@@ -442,19 +466,58 @@ function ReviewShowcase() {
         </Container>
         <Reveal delay={150} variant="scale" className="relative mt-14 sm:mt-16">
           <Container>
-            <div className="mx-auto aspect-[1.6] max-w-[1080px] overflow-hidden rounded-t-[22px] bg-white/30 p-2 pb-0 ring-1 ring-white/30 sm:p-2.5 sm:pb-0">
+            <div className="mx-auto aspect-[1.1] max-w-[1080px] overflow-hidden rounded-t-[14px] bg-[#0b0b0d] shadow-[0_30px_80px_-20px_rgba(20,50,80,0.45)] sm:aspect-[1.6] sm:rounded-t-[18px]">
               <Image
-                src="/site/revisao.png"
+                src={revisaoImg}
                 alt="Ecrã de revisão com a factura, os campos lidos e a classificação sugerida"
-                width={2200}
-                height={1600}
-                sizes="(min-width: 1024px) 1080px, 100vw"
-                className="block h-auto w-full rounded-t-[14px]"
+                sizes="(min-width: 1144px) 1080px, (min-width: 640px) 100vw, 150vw"
+                className="block h-full w-full object-cover object-left-top"
               />
             </div>
           </Container>
         </Reveal>
+        <Hill />
       </div>
+    </section>
+  );
+}
+
+function Testimonials() {
+  return (
+    <section id="testemunhos" className="scroll-mt-24 pt-4 pb-24">
+      <Container>
+        <Reveal className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
+          <h2 className={H2}>O que dizem os contabilistas</h2>
+          <p className={cn(LEAD, "max-w-[520px] lg:justify-self-end")}>A opinião de quem fecha contas todos os meses sobre a ideia do MIURA.</p>
+        </Reveal>
+        <div className="mt-14 grid gap-4 lg:grid-cols-3">
+          {TESTIMONIALS.map((t, i) => {
+            const featured = i === 0;
+            return (
+              <Reveal key={t.quote} delay={i * 90}>
+                <figure className={cn("flex h-full flex-col rounded-[24px] p-7 sm:p-8", featured ? "bg-brand-600 text-white" : "bg-neutral-100")}>
+                  <div className="flex items-center justify-between">
+                    <HugeiconsIcon icon={QuoteUpIcon} size={30} className={featured ? "text-white/70" : "text-brand-600"} />
+                    {t.example && (
+                      <span className={cn("rounded-[8px] px-2.5 py-1 text-[13px] font-medium", featured ? "bg-white/15" : "bg-white text-neutral-600")}>Exemplo</span>
+                    )}
+                  </div>
+                  <blockquote className={cn(SERIF, "mt-8 text-[23px] leading-[1.3] tracking-[-0.01em] sm:text-[25px]")}>{t.quote}</blockquote>
+                  <figcaption className="mt-auto flex items-center gap-3 pt-10">
+                    <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", featured ? "bg-white/15" : "bg-white text-neutral-500")}>
+                      <HugeiconsIcon icon={UserIcon} size={21} />
+                    </span>
+                    <span className="text-[15px] leading-snug">
+                      <span className="block font-semibold">{t.name}</span>
+                      <span className={featured ? "text-white/75" : "text-neutral-600"}>{t.role}</span>
+                    </span>
+                  </figcaption>
+                </figure>
+              </Reveal>
+            );
+          })}
+        </div>
+      </Container>
     </section>
   );
 }
@@ -480,7 +543,7 @@ function Principles() {
                   </span>
                   <span className="text-[15px] font-semibold text-neutral-400 tabular-nums">0{i + 1}</span>
                 </div>
-                <h3 className="mt-8 text-[20px] leading-tight font-semibold tracking-[-0.02em]">{p.title}</h3>
+                <h3 className={cn(H3_SMALL, "mt-8")}>{p.title}</h3>
                 <p className="mt-2 text-[16px] leading-relaxed text-neutral-600">{p.text}</p>
                 <div className="mt-auto pt-8">
                   <div className="rounded-[14px] bg-white p-4">{PRINCIPLE_PROOF[i]}</div>
@@ -554,7 +617,7 @@ function Pricing() {
                     <span className={cn("grid size-12 place-items-center rounded-[14px]", p.featured ? "bg-brand-50 text-brand-600" : "bg-neutral-100 text-night")}>
                       <HugeiconsIcon icon={p.icon} size={24} />
                     </span>
-                    <h3 className="mt-6 text-[19px] font-semibold tracking-[-0.01em]">{p.name}</h3>
+                    <h3 className={cn(H3_SMALL, "mt-6")}>{p.name}</h3>
                     <p className="mt-1 min-h-[2.75rem] text-[15px] leading-snug text-neutral-500">{p.text}</p>
                     <div className="mt-4 flex min-h-11 flex-wrap items-end gap-x-2.5 gap-y-2">
                       <span className={cn("leading-none font-semibold tracking-[-0.03em] tabular-nums", p.period ? "text-[34px]" : "text-[28px]")}>{p.price}</span>
@@ -662,7 +725,7 @@ function SiteFooter() {
         <Container className="relative py-20 sm:py-24">
           <Reveal className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-[640px]">
-              <h2 className="text-[32px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance sm:text-[40px] lg:text-[46px]">
+              <h2 className={cn(H2, "text-balance")}>
                 Feche o próximo mês com menos digitação
               </h2>
               <p className="mt-4 text-[17px] leading-relaxed text-white/80 sm:text-[18px]">Crie a conta, registe a primeira empresa e envie a pasta de documentos.</p>

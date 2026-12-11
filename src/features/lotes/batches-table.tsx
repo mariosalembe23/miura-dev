@@ -51,7 +51,7 @@ function matchesView(b: Batch, view: View) {
 }
 
 function exportCsv(batches: Batch[], empresaName: string) {
-  const header = ["Lote", "Tipo", "Documentos", "Início do período", "Fim do período", "Enviado em", "Estado"];
+  const header = ["Envio", "Tipo", "Documentos", "Início do período", "Fim do período", "Enviado em", "Estado"];
   const rows = batches.map((b) => [
     b.code,
     BATCH_KIND_LABEL[b.kind],
@@ -67,10 +67,10 @@ function exportCsv(batches: Batch[], empresaName: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `lotes-${empresaName.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}.csv`;
+  a.download = `envios-${empresaName.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-  toast.success(`${batches.length} ${batches.length === 1 ? "lote exportado" : "lotes exportados"} para CSV`);
+  toast.success(`${batches.length} ${batches.length === 1 ? "envio exportado" : "envios exportados"} para CSV`);
 }
 
 export function BatchesTable({
@@ -133,7 +133,7 @@ export function BatchesTable({
   return (
     <div className="intro space-y-4" style={{ "--d": "220ms" } as React.CSSProperties}>
       <UnderlineTabs
-        label="Filtrar lotes por estado"
+        label="Filtrar envios por estado"
         tabs={tabs}
         value={view}
         onChange={(v) => {
@@ -149,7 +149,7 @@ export function BatchesTable({
             setQuery(v);
             resetPage();
           }}
-          placeholder="Pesquisar lote, tipo ou período…"
+          placeholder="Pesquisar envio, tipo ou período…"
           className="sm:w-96"
         />
         <div className="flex items-center gap-2">
@@ -178,10 +178,10 @@ export function BatchesTable({
       </div>
 
       <Group
-        title="Lotes"
+        title="Envios"
         icon={Folder01Icon}
         count={filtered.length}
-        description={`envios de ${empresaName}`}
+        description={empresaName}
         action={
           selectedRows.length > 0 && (
             <span className="flex animate-in items-center gap-2 text-[14px] duration-200 fade-in">
@@ -203,9 +203,9 @@ export function BatchesTable({
             <thead>
               <tr>
                 <th scope="col" className={cn(th, "w-12 pr-0")}>
-                  <Checkbox checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={togglePage} label="Seleccionar todos os lotes desta página" />
+                  <Checkbox checked={allOnPage} indeterminate={!allOnPage && someOnPage} onChange={togglePage} label="Seleccionar todos os envios desta página" />
                 </th>
-                <Th icon={Folder01Icon}>Lote</Th>
+                <Th icon={Folder01Icon}>Envio</Th>
                 <Th icon={Layers01Icon}>Tipo</Th>
                 <Th icon={Calendar03Icon}>Período</Th>
                 <Th icon={File02Icon} className="text-right">
@@ -220,7 +220,7 @@ export function BatchesTable({
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <EmptyRow cols={8}>{batches.length === 0 ? "Ainda não há lotes. Carregue a primeira pasta acima." : "Nenhum lote corresponde aos filtros."}</EmptyRow>
+                <EmptyRow cols={8}>{batches.length === 0 ? "Ainda não há envios. Carregue os primeiros documentos acima." : "Nenhum envio corresponde aos filtros."}</EmptyRow>
               ) : (
                 rows.map((b) => {
                   const s = STATUS_STYLE[b.status];
@@ -244,7 +244,7 @@ export function BatchesTable({
                       </td>
                       <td className={cn(td, "w-12 px-2")}>
                         <Link
-                          href={`/documentos?lote=${b.id}`}
+                          href={`/documentos?envio=${b.id}`}
                           aria-label={`Ver documentos de ${b.code}`}
                           className="grid size-8 place-items-center rounded-[8px] text-neutral-400 transition-colors group-hover:text-night hover:bg-neutral-100"
                         >

@@ -1,44 +1,44 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Alert02Icon,
-  CheckmarkCircle02Icon,
+  BalanceScaleIcon,
   Building03Icon,
-  Upload04Icon,
-  FileAttachmentIcon,
-  Folder01Icon,
-  Loading03Icon,
   Cancel01Icon,
+  CheckmarkCircle02Icon,
+  FileAddIcon,
+  FileUploadIcon,
+  FolderUploadIcon,
+  Loading03Icon,
+  Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { Group } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePicker } from "@/components/date-picker";
-import { formatBytes, formatDate, previousDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { formatDate, previousDay } from "@/lib/format";
+import { BalanceteDialog } from "@/features/contabilidade/balancete-dialog";
+import { useEmpresaData } from "@/features/dados/store";
 import { useEmpresa } from "@/features/empresas/empresa-context";
-import {
-  BALANCETE_EXTENSIONS,
-  DOCUMENT_EXTENSIONS,
-  analyzeFolder,
-  countDuplicates,
-  extensionOf,
-  type FolderAnalysis,
-} from "./folder";
+import { filesFromDrop, mergePicked, toPicked, type PickedFile } from "./drop";
+import { FileList } from "./file-list";
+import { DOCUMENT_EXTENSIONS, analyzeFolder, countDuplicates } from "./folder";
 import { newBatchSchema, type NewBatchInput } from "./schema";
 import type { Batch, BatchKind } from "./types";
+
+const FORMATS = DOCUMENT_EXTENSIONS.join(", ").toUpperCase();
 
 type FieldErrors = Partial<Record<keyof NewBatchInput, string>>;
 type SubmitStage = "idle" | "uploading" | "registering";
 
 const STAGE_LABEL: Record<Exclude<SubmitStage, "idle">, string> = {
   uploading: "A enviar ficheiros",
-  registering: "A registar o lote e a colocar na fila",
+  registering: "A registar o envio e a colocar na fila",
 };
 
 async function sha256(file: File): Promise<string> {
@@ -71,73 +71,108 @@ function Required() {
 
 export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) => Batch }) {
   const { current } = useEmpresa();
+  const { balancetes } = useEmpresaData();
   const id = useId();
+  const filesInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const balanceteInputRef = useRef<HTMLInputElement>(null);
+  const picksRef = useRef<PickedFile[]>([]);
 
   const [kind, setKind] = useState<BatchKind | "">("");
   const [periodStart, setPeriodStart] = useState("");
   const [periodEnd, setPeriodEnd] = useState("");
   const [notes, setNotes] = useState("");
-  const [balancete, setBalancete] = useState<File | null>(null);
-  const [balanceteError, setBalanceteError] = useState<string | null>(null);
-  const [folder, setFolder] = useState<FolderAnalysis | null>(null);
-  const [hashed, setHashed] = useState(0);
-  const [duplicates, setDuplicates] = useState<number | null>(null);
+  const [picks, setPicks] = useState<PickedFile[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [balanceteOpen, setBalanceteOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [stage, setStage] = useState<SubmitStage>("idle");
   const [uploadPct, setUploadPct] = useState(0);
   const [lastCreated, setLastCreated] = useState<Batch | null>(null);
 
-  const referenceDate = periodStart ? previousDay(periodStart) : null;
-  const hashing = folder !== null && duplicates === null;
   const busy = stage !== "idle";
-  const balanceteMessage = balanceteError ?? errors.balanceteName;
+  const readable = picks.filter((p) => !p.unreadable);
+  const analysis = analyzeFolder(readable.map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, key: p.key })));
+  const acceptedKeys = new Set(analysis.accepted.map((f) => f.key));
+  const accepted = readable.filter((p) => acceptedKeys.has(p.key));
+  const hashes = accepted.flatMap((p) => p.hash ?? []);
+  const hashing = hashes.length < accepted.length;
+
+  const referenceDate = periodStart ? previousDay(periodStart) : null;
+  const balancete = balancetes.find((b) => b.referenceDate === referenceDate);
   const clearError = (key: keyof NewBatchInput) => setErrors((prev) => ({ ...prev, [key]: undefined }));
 
-  async function handleFolder(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = "";
-    if (files.length === 0) return;
+  // Largar um ficheiro fora da área faria o browser abri-lo e perder o formulário.
+  useEffect(() => {
+    const prevent = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", prevent);
+    window.addEventListener("drop", prevent);
+    return () => {
+      window.removeEventListener("dragover", prevent);
+      window.removeEventListener("drop", prevent);
+    };
+  }, []);
 
-    const pathOf = (f: File) => f.webkitRelativePath || f.name;
-    const analysis = analyzeFolder(files.map((f) => ({ name: f.name, path: pathOf(f), size: f.size })));
-    setFolder(analysis);
-    setHashed(0);
-    setDuplicates(null);
+  function updatePicks(next: PickedFile[]) {
+    picksRef.current = next;
+    setPicks(next);
+  }
+
+  async function addFiles(incoming: PickedFile[]) {
+    if (incoming.length === 0) return;
+    const before = picksRef.current;
+    const next = mergePicked(before, incoming);
+    if (next === before) {
+      toast.info("Nenhum ficheiro novo", { description: "Estes ficheiros já estão na lista ou a pasta está vazia." });
+      return;
+    }
+    const added = next.slice(before.length);
+    updatePicks(next);
     clearError("documentCount");
+    setLastCreated(null);
+
+    const { accepted: valid, byKind } = analyzeFolder(added.map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, key: p.key })));
 
     // Sugere o tipo a partir da estrutura das pastas, se ainda não foi escolhido.
-    if (!kind) {
-      const { compras, vendas } = analysis.byKind;
-      if (compras && vendas) setKind("misto");
-      else if (compras) setKind("compras");
-      else if (vendas) setKind("vendas");
-      if (compras || vendas) clearError("kind");
+    const suggested = byKind.compras && byKind.vendas ? "misto" : byKind.compras ? "compras" : byKind.vendas ? "vendas" : null;
+    if (suggested) {
+      setKind((prev) => prev || suggested);
+      clearError("kind");
     }
 
     // Duplicados por hash do conteúdo (CLAUDE.md §3.2), com progresso visível.
-    const accepted = new Set(analysis.accepted.map((f) => f.path));
-    const toHash = files.filter((f) => accepted.has(pathOf(f)));
-    const hashes: string[] = [];
+    const validKeys = new Set(valid.map((f) => f.key));
+    const toHash = added.filter((p) => validKeys.has(p.key));
     for (let i = 0; i < toHash.length; i += 8) {
-      hashes.push(...(await Promise.all(toHash.slice(i, i + 8).map(sha256))));
-      setHashed(hashes.length);
+      const done = new Map<string, string | null>(
+        await Promise.all(toHash.slice(i, i + 8).map(async (p) => [p.key, await sha256(p.file).catch(() => null)] as const)),
+      );
+      updatePicks(
+        picksRef.current.map((p) => {
+          const hash = done.get(p.key);
+          if (hash === undefined) return p;
+          return hash === null ? { ...p, unreadable: true } : { ...p, hash };
+        }),
+      );
     }
-    setDuplicates(countDuplicates(hashes));
   }
 
-  function handleBalancete(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null;
+  function handlePicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? [], (f) => toPicked(f));
     e.target.value = "";
-    if (file && !(BALANCETE_EXTENSIONS as readonly string[]).includes(extensionOf(file.name))) {
-      setBalancete(null);
-      setBalanceteError(`Formato não suportado. Use ${BALANCETE_EXTENSIONS.join(", ").toUpperCase()}.`);
-      return;
+    void addFiles(files);
+  }
+
+  async function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    if (busy) return;
+    try {
+      await addFiles(await filesFromDrop(e.dataTransfer));
+    } catch {
+      toast.error("Não foi possível ler os ficheiros", { description: "Tente de novo com os botões Escolher ficheiros ou Escolher pasta." });
     }
-    setBalanceteError(null);
-    setBalancete(file);
-    clearError("balanceteName");
   }
 
   function reset() {
@@ -145,10 +180,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
     setPeriodStart("");
     setPeriodEnd("");
     setNotes("");
-    setBalancete(null);
-    setBalanceteError(null);
-    setFolder(null);
-    setDuplicates(null);
+    updatePicks([]);
     setErrors({});
   }
 
@@ -159,8 +191,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
       kind: kind || undefined,
       periodStart,
       periodEnd,
-      documentCount: folder?.accepted.length ?? 0,
-      balanceteName: balancete?.name ?? "",
+      documentCount: accepted.length,
       notes: notes.trim() || undefined,
     });
 
@@ -171,7 +202,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
         next[key] ??= issue.message;
       }
       setErrors(next);
-      toast.error("Faltam dados no lote", { description: "Corrija os campos assinalados." });
+      toast.error("Faltam dados no envio", { description: "Corrija os campos assinalados." });
       return;
     }
 
@@ -187,23 +218,17 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
     const batch = onCreated(parsed.data);
     setStage("idle");
     setLastCreated(batch);
-    toast.success(`Lote ${batch.code} criado`, {
-      description: `${batch.documentCount} documentos em fila para processamento.`,
+    toast.success(`Envio ${batch.code} criado`, {
+      description: `${batch.documentCount} ${batch.documentCount === 1 ? "documento" : "documentos"} em fila para processamento.`,
     });
     reset();
   }
 
-  function onPickerKey(e: React.KeyboardEvent, target: "folder" | "balancete") {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    (target === "folder" ? folderInputRef : balanceteInputRef).current?.click();
-  }
-
   return (
     <Group
-      title="Novo lote de documentos"
+      title="Novo envio"
       icon={Upload04Icon}
-      description="pasta organizada por empresa / ano / tipo"
+      description="um ficheiro, vários ou uma pasta"
       delay={120}
       action={
         <span className="inline-flex items-center gap-2 rounded-[8px] bg-surface px-2.5 py-1 text-[13px] text-neutral-600 ring-1 ring-neutral-200">
@@ -220,7 +245,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
           >
             <HugeiconsIcon icon={CheckmarkCircle02Icon} size={19} className="shrink-0" />
             <span className="flex-1">
-              Lote <strong className="font-semibold">{lastCreated.code}</strong> criado com {lastCreated.documentCount} documentos. O
+              Envio <strong className="font-semibold">{lastCreated.code}</strong> criado com {lastCreated.documentCount} {lastCreated.documentCount === 1 ? "documento" : "documentos"}. O
               processamento corre em segundo plano.
             </span>
             <button type="button" aria-label="Fechar" onClick={() => setLastCreated(null)} className="grid size-7 cursor-pointer place-items-center rounded-[7px] hover:bg-emerald-100">
@@ -229,7 +254,56 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
           </div>
         )}
 
-        <fieldset disabled={busy} className="grid gap-x-5 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+        <input ref={filesInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" className="sr-only" accept={DOCUMENT_EXTENSIONS.map((x) => `.${x}`).join(",")} onChange={handlePicked} />
+        <input ref={folderInputRef} type="file" multiple tabIndex={-1} aria-hidden="true" className="sr-only" onChange={handlePicked} {...{ webkitdirectory: "", directory: "" }} />
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!busy) setDragging(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+          }}
+          onDrop={handleDrop}
+          className={cn(
+            "rounded-[14px] border border-dashed px-5 text-center transition-colors",
+            picks.length ? "py-6" : "py-10",
+            dragging ? "border-brand-500 bg-brand-50" : errors.documentCount ? "border-red-400 bg-neutral-50" : "border-neutral-300 bg-neutral-50",
+          )}
+        >
+          <HugeiconsIcon icon={FileUploadIcon} size={30} className={cn("mx-auto", dragging ? "text-brand-600" : "text-neutral-500")} />
+          <p className="mt-3 text-[17px] font-medium">{dragging ? "Largue para adicionar" : picks.length ? "Arraste mais documentos para aqui" : "Arraste os documentos para aqui"}</p>
+          <p className="mt-1 text-[14px] text-neutral-500">Um ficheiro, vários ou uma pasta com subpastas · {FORMATS}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => filesInputRef.current?.click()}>
+              <HugeiconsIcon icon={FileAddIcon} size={17} />
+              Escolher ficheiros
+            </Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => folderInputRef.current?.click()}>
+              <HugeiconsIcon icon={FolderUploadIcon} size={17} />
+              Escolher pasta
+            </Button>
+          </div>
+        </div>
+        {errors.documentCount && (
+          <div className="mt-2">
+            <FormError message={errors.documentCount} />
+          </div>
+        )}
+
+        {picks.length > 0 && (
+          <FileList
+            picks={picks}
+            analysis={analysis}
+            batchKind={kind}
+            hashed={hashes.length}
+            duplicates={hashing ? null : countDuplicates(hashes)}
+            disabled={busy}
+            onRemove={(key) => updatePicks(picksRef.current.filter((p) => p.key !== key))}
+          />
+        )}
+
+        <fieldset disabled={busy} className="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
           <Field data-invalid={!!errors.kind || undefined}>
             <FieldLabel htmlFor={`${id}-kind`}>
               Tipo de documentos <Required />
@@ -251,37 +325,6 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
               </SelectContent>
             </Select>
             <FormError message={errors.kind} />
-          </Field>
-
-          <Field data-invalid={!!errors.documentCount || undefined}>
-            <FieldLabel htmlFor={`${id}-folder`}>
-              Pasta de documentos <Required />
-            </FieldLabel>
-            <input
-              ref={folderInputRef}
-              type="file"
-              multiple
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={handleFolder}
-              {...{ webkitdirectory: "", directory: "" }}
-            />
-            <InputGroup className="cursor-pointer" onClick={() => folderInputRef.current?.click()}>
-              <InputGroupInput
-                id={`${id}-folder`}
-                readOnly
-                value={folder ? (folder.rootName ?? "Pasta seleccionada") : ""}
-                placeholder="Seleccionar pasta"
-                aria-invalid={!!errors.documentCount || undefined}
-                className="cursor-pointer"
-                onKeyDown={(e) => onPickerKey(e, "folder")}
-              />
-              <InputGroupAddon align="inline-end">
-                <HugeiconsIcon icon={Folder01Icon} size={18} />
-              </InputGroupAddon>
-            </InputGroup>
-            <FormError message={errors.documentCount} />
           </Field>
 
           <Field data-invalid={!!errors.periodStart || undefined}>
@@ -318,49 +361,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
             <FormError message={errors.periodEnd} />
           </Field>
 
-          <Field data-invalid={!!balanceteMessage || undefined}>
-            <FieldLabel htmlFor={`${id}-balancete`}>
-              Balancete mais recente <Required />
-            </FieldLabel>
-            <input
-              ref={balanceteInputRef}
-              type="file"
-              tabIndex={-1}
-              aria-hidden="true"
-              accept={BALANCETE_EXTENSIONS.map((e) => `.${e}`).join(",")}
-              onChange={handleBalancete}
-              className="sr-only"
-            />
-            <InputGroup className="cursor-pointer" onClick={() => balanceteInputRef.current?.click()}>
-              <InputGroupInput
-                id={`${id}-balancete`}
-                readOnly
-                value={balancete?.name ?? ""}
-                placeholder="Anexar ficheiro"
-                aria-invalid={!!balanceteMessage || undefined}
-                className="cursor-pointer"
-                onKeyDown={(e) => onPickerKey(e, "balancete")}
-              />
-              <InputGroupAddon align="inline-end">
-                <HugeiconsIcon icon={FileAttachmentIcon} size={18} />
-              </InputGroupAddon>
-            </InputGroup>
-            <FormError message={balanceteMessage} />
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor={`${id}-ref`}>Data do balancete</FieldLabel>
-            <Input
-              id={`${id}-ref`}
-              readOnly
-              tabIndex={-1}
-              value={referenceDate ? formatDate(referenceDate) : ""}
-              placeholder="Dia anterior ao início"
-            />
-            <FieldDescription className="text-[13px]">Calculada a partir do início do período.</FieldDescription>
-          </Field>
-
-          <Field className="sm:col-span-2" data-invalid={!!errors.notes || undefined}>
+          <Field data-invalid={!!errors.notes || undefined}>
             <FieldLabel htmlFor={`${id}-notes`}>Observações</FieldLabel>
             <Input
               id={`${id}-notes`}
@@ -373,49 +374,25 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
           </Field>
         </fieldset>
 
-        {folder && (
-          <div className="mt-5 animate-in rounded-[12px] border border-neutral-200 bg-neutral-50 px-4 py-3 duration-300 fade-in slide-in-from-top-1">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-neutral-600">
-              <span className="flex items-center gap-2 font-medium text-night">
-                <HugeiconsIcon icon={Folder01Icon} size={17} />
-                {folder.accepted.length} documentos · {formatBytes(folder.totalSize)}
-              </span>
-              <span>
-                Compras <strong className="font-medium text-night">{folder.byKind.compras}</strong>
-              </span>
-              <span>
-                Vendas <strong className="font-medium text-night">{folder.byKind.vendas}</strong>
-              </span>
-              {folder.byKind.sem_tipo > 0 && <span className="text-amber-700">Sem pasta de tipo: {folder.byKind.sem_tipo}</span>}
-              {folder.rejected.length > 0 && (
-                <span className="flex items-center gap-1.5 text-amber-700" title={`Aceites: ${DOCUMENT_EXTENSIONS.join(", ").toUpperCase()}`}>
-                  <HugeiconsIcon icon={Alert02Icon} size={16} />
-                  {folder.rejected.length} ignorados (formato)
-                </span>
+        {referenceDate && (
+          <div className="mt-5 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-neutral-200 bg-neutral-50 px-4 py-3 text-[14px] duration-300 fade-in">
+            <HugeiconsIcon icon={BalanceScaleIcon} size={18} className={balancete ? "text-emerald-600" : "text-amber-600"} />
+            <p className="min-w-0 flex-1 basis-60 text-neutral-600">
+              {balancete ? (
+                <>
+                  <span className="font-medium text-night">Balancete de {formatDate(referenceDate)} já carregado.</span>{" "}
+                  {balancete.awaitingRead ? "À espera de leitura." : balancete.confirmedAt ? "Saldos iniciais confirmados." : "Saldos iniciais por confirmar."}
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-night">Falta o balancete de {formatDate(referenceDate)}.</span> Basta carregá-lo uma vez por período; os documentos podem seguir já.
+                </>
               )}
-              <span className="sm:ml-auto">
-                {hashing ? (
-                  <span className="flex items-center gap-1.5 text-night">
-                    <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin" />A verificar duplicados {hashed}/
-                    {folder.accepted.length}
-                  </span>
-                ) : duplicates ? (
-                  <span className="flex items-center gap-1.5 text-amber-700">
-                    <HugeiconsIcon icon={Alert02Icon} size={16} />
-                    {duplicates} {duplicates === 1 ? "ficheiro duplicado" : "ficheiros duplicados"}
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 text-emerald-700">
-                    <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
-                    Sem duplicados
-                  </span>
-                )}
-              </span>
-            </div>
-            {hashing && folder.accepted.length > 0 && (
-              <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-neutral-200">
-                <div className="h-full rounded-full bg-brand-500 transition-[width] duration-300" style={{ width: `${(hashed / folder.accepted.length) * 100}%` }} />
-              </div>
+            </p>
+            {!balancete && (
+              <Button type="button" size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => setBalanceteOpen(true)}>
+                Carregar balancete
+              </Button>
             )}
           </div>
         )}
@@ -450,16 +427,15 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
               </>
             )}
           </Button>
-          {!busy && (folder || kind || periodStart || balancete || notes) && (
+          {!busy && (picks.length > 0 || kind || periodStart || notes) && (
             <Button type="button" variant="ghost" size="lg" onClick={reset}>
               Limpar
             </Button>
           )}
-          <p className="ml-auto hidden text-[13px] text-neutral-500 md:block">
-            Formatos: {DOCUMENT_EXTENSIONS.join(", ").toUpperCase()} · balancete em {BALANCETE_EXTENSIONS.join(", ").toUpperCase()}
-          </p>
         </div>
       </form>
+      {/* Fora do <form>: o envio do diálogo não pode submeter este formulário. */}
+      <BalanceteDialog open={balanceteOpen} periodStart={periodStart} onClose={() => setBalanceteOpen(false)} />
     </Group>
   );
 }

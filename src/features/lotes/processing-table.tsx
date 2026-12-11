@@ -38,7 +38,7 @@ export function ProcessingTable({ batches }: { batches: Batch[] }) {
       <table className="w-full min-w-[720px] border-collapse">
         <thead>
           <tr>
-            <Th icon={Folder01Icon}>Lote</Th>
+            <Th icon={Folder01Icon}>Envio</Th>
             <Th icon={Layers01Icon}>Tipo</Th>
             <Th icon={Task01Icon}>Etapa</Th>
             <Th icon={Loading03Icon}>Progresso</Th>

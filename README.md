@@ -73,12 +73,12 @@ As variáveis de ambiente ficam em `.env.local`, que não é versionado. Nunca c
 | `/entrar` | Entrar ou criar conta (`?modo=criar`) |
 | `/painel` | Painel de trabalho: estado do período, processamento e pendentes |
 | `/empresas` | Cadastro e perfil das empresas |
-| `/documentos/lotes` | Envio de pastas e progresso dos lotes |
+| `/documentos/carregar` | Carregar documentos (um ficheiro, vários ou uma pasta) e progresso de cada envio |
 | `/documentos` | Todos os documentos, com filtros |
 | `/revisao` | Ecrã de revisão: factura original, campos lidos, classificação, validação e histórico |
 | `/contabilidade/plano-contas` | Plano de contas (PGC por defeito, personalizável) |
 | `/contabilidade/diarios` | Diários |
-| `/balancete` | Balancete e saldos iniciais |
+| `/balancete` | Balancete por período e saldos iniciais |
 | `/mapas/receitas-despesas` | Mapa de receitas e despesas |
 | `/mapas/meios-fixos` | Mapa de meios fixos e depreciação |
 | `/exportacao` | Exportação `.xlsx` |
@@ -96,12 +96,11 @@ src/
   components/        UI reutilizável (kit.tsx, ui/ do shadcn, tema, logótipo)
   features/          um módulo por domínio
     dados/           store em memória, dados de demonstração, plano PGC padrão
-    site/            páginas e animações do site público
+    site/            páginas, animações e imagens do site público
     painel/ revisao/ lotes/ empresas/ mapas/ contabilidade/ conta/ auth/
   lib/
     rules/           regras puras e testadas: validação, IVA, lançamentos, balancete, depreciação
     export/          esquema e geração dos .xlsx
-public/site/         capturas da aplicação usadas no site
 ```
 
 ## Convenções
@@ -118,7 +117,8 @@ public/site/         capturas da aplicação usadas no site
 ## A confirmar antes de publicar
 
 - **Preços do site.** Os valores e limites em `PLANS`, em `src/features/site/home.tsx`, são de exemplo.
-- **Capturas do site.** As imagens em `public/site/` foram tiradas da aplicação com dados de demonstração e devem ser actualizadas quando o design mudar.
+- **Testemunhos do site.** `TESTIMONIALS`, no mesmo ficheiro, tem textos de exemplo com a etiqueta "Exemplo". Substituir por testemunhos reais e autorizados antes de publicar.
+- **Capturas do site.** As imagens em `src/features/site/images/` foram tiradas da aplicação com dados de demonstração e devem ser actualizadas quando o design mudar.
 - **Questões em aberto com contabilistas.** Ver a secção 9 do [CLAUDE.md](CLAUDE.md).
 
 ## Próximos passos

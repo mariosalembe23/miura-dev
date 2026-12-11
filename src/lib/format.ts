@@ -27,6 +27,13 @@ export function previousDay(iso: string): string | null {
   return date.toISOString().slice(0, 10);
 }
 
+/** Data ISO do dia seguinte (início do período a que um balancete dá os saldos). */
+export function nextDay(iso: string): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

@@ -358,7 +358,7 @@ export function Meter({ value, total, ticks = 18 }: { value: number; total: numb
 /* ------------------------------------------------------------------ */
 
 /**
- * Métrica (estilo dos cartões de Lotes): contentor cinzento, cartão branco com
+ * Métrica (estilo dos cartões de Carregar documentos): contentor cinzento, cartão branco com
  * rótulo e ícone, valor grande, medidor opcional e uma nota em baixo.
  */
 export function StatCard({

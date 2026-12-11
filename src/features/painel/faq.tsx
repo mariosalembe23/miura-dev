@@ -4,8 +4,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 
 const FAQ = [
   {
-    q: "Como devo organizar a pasta?",
-    a: "Use a estrutura empresa / ano / tipo, por exemplo Kianda/2026/compras e Kianda/2026/vendas. O MIURA identifica o tipo pelo nome da subpasta.",
+    q: "Posso carregar ficheiros soltos ou só pastas?",
+    a: "As duas coisas: um ficheiro, vários ou uma pasta inteira. Nas pastas, use a estrutura empresa / ano / tipo, por exemplo Kianda/2026/compras e Kianda/2026/vendas. O MIURA identifica o tipo pelo nome da subpasta.",
   },
   {
     q: "Que formatos são aceites?",
@@ -13,7 +13,7 @@ const FAQ = [
   },
   {
     q: "Porque preciso do balancete?",
-    a: "O balancete do dia anterior ao início do período define os saldos iniciais. Antes de ser aceite, verificamos que o total devedor é igual ao total credor e que as contas existem no plano da empresa.",
+    a: "O balancete do dia anterior ao início do período define os saldos iniciais. Carrega-se uma vez por período, na página Balancete. Antes de ser aceite, verificamos que o total devedor é igual ao total credor e que as contas existem no plano da empresa.",
   },
   {
     q: "O que significa “requer revisão”?",

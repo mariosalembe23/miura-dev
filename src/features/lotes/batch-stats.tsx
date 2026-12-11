@@ -13,7 +13,7 @@ export function BatchStats({ batches }: { batches: Batch[] }) {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label="Documentos carregados" icon={File02Icon} value={fmt(total)} hint={`${batches.length} lotes enviados`} delay={60} />
+      <StatCard label="Documentos carregados" icon={File02Icon} value={fmt(total)} hint={`em ${batches.length} ${batches.length === 1 ? "envio" : "envios"}`} delay={60} />
       <StatCard label="Em processamento" icon={Loading03Icon} value={fmt(processing)} meter={{ value: processing, total }} hint="leitura, validação e classificação" delay={110} />
       <StatCard label="A aguardar revisão" icon={CheckListIcon} value={fmt(review)} meter={{ value: review, total }} hint="precisam da sua aprovação" delay={160} />
       <StatCard label="Aprovados" icon={Tick02Icon} value={fmt(done)} meter={{ value: done, total }} hint="prontos para exportar" delay={210} />
