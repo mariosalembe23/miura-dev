@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -23,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/features/dados/store";
 import { CONFIDENCE_LOW, FIELD_LABEL, accountLabel, docAmounts, entryFor, partyLabel } from "@/features/dados/derive";
-import { PGC_DEFAULT, parentCode } from "@/features/dados/plano-pgc";
+import { PGC_DEFAULT, effectiveJournalDoc, parentCode } from "@/features/dados/plano-pgc";
 import type { Account, Doc, FieldKey, HistoryEntry, Journal } from "@/features/dados/types";
 import { ConfidenceChip, VALIDATION_STYLE, formatDateTime } from "@/features/dados/ui";
 import { totals } from "@/lib/rules/entries";
@@ -222,6 +223,8 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
   const t = totals(lines);
   const mainMissing = !accounts.some((a) => a.code === doc.mainAccount && a.movement);
   const isCompra = doc.kind === "compras";
+  const journalDocs = journals.find((j) => j.code === doc.journal)?.documents ?? [];
+  const jdoc = effectiveJournalDoc(journals, doc.journal, doc.journalDoc);
 
   function createSub() {
     if (!doc.newSubaccount) return;
@@ -253,23 +256,52 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
       )}
 
       <div className="grid gap-4">
-        <div>
-          <label htmlFor="cls-journal" className={label}>
-            Diário
-          </label>
-          <Select value={doc.journal} onValueChange={(v) => updateClassification(doc.id, { journal: v })}>
-            <SelectTrigger id="cls-journal" className="h-11 w-full text-[15px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {journals.map((j) => (
-                <SelectItem key={j.code} value={j.code}>
-                  <span className="w-8 text-neutral-500 tabular-nums">{j.code}</span>
-                  {j.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="cls-journal" className={label}>
+              Diário
+            </label>
+            <Select value={doc.journal} onValueChange={(v) => updateClassification(doc.id, { journal: v })}>
+              <SelectTrigger id="cls-journal" className="h-11 w-full text-[15px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper" className="max-h-72">
+                {journals.map((j) => (
+                  <SelectItem key={j.code} value={j.code}>
+                    <span className="w-8 text-neutral-500 tabular-nums">{j.code}</span>
+                    {j.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label htmlFor="cls-jdoc" className={label}>
+              Documento
+            </label>
+            {journalDocs.length === 0 ? (
+              <p id="cls-jdoc" className="flex h-11 items-center rounded-[10px] border border-dashed border-amber-300 bg-amber-50 px-3 text-[14px] text-amber-900">
+                Em falta.{" "}
+                <Link href="/contabilidade/diarios" className="ml-1 font-medium underline underline-offset-4">
+                  Registar em Diários e documentos
+                </Link>
+              </p>
+            ) : (
+              <Select value={jdoc ?? ""} onValueChange={(v) => updateClassification(doc.id, { journalDoc: v })}>
+                <SelectTrigger id="cls-jdoc" className="h-11 w-full text-[15px]">
+                  <SelectValue placeholder="Seleccionar o documento" />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {journalDocs.map((d) => (
+                    <SelectItem key={d.code} value={d.code}>
+                      <span className="w-9 text-neutral-500 tabular-nums">{d.code}</span>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
         </div>
         <div>
           <label htmlFor="cls-main" className={label}>
@@ -373,7 +405,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
                 doc.asset.decision === "aceite" ? "bg-emerald-50 text-emerald-700" : doc.asset.decision === "rejeitado" ? "bg-neutral-100 text-neutral-600" : "bg-brand-50 text-brand-700",
               )}
             >
-              {doc.asset.decision === "aceite" ? "No mapa de meios fixos" : doc.asset.decision === "rejeitado" ? "Tratado como gasto" : "Por decidir"}
+              {doc.asset.decision === "aceite" ? "No mapa de imobilizados" : doc.asset.decision === "rejeitado" ? "Tratado como gasto" : "Por decidir"}
             </span>
           </div>
           <div className="space-y-3 rounded-[10px] border border-neutral-200 bg-surface p-3.5 text-[14px]">
@@ -396,7 +428,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
               (doc.review !== "aprovado" ? (
                 <p className="flex items-center gap-2 rounded-[8px] bg-neutral-50 px-3 py-2 text-[13px] text-neutral-600">
                   <HugeiconsIcon icon={InformationCircleIcon} size={15} />
-                  Só entra no mapa de meios fixos depois de aprovar o documento.
+                  Só entra no mapa de imobilizados depois de aprovar o documento.
                 </p>
               ) : (
                 <div className="flex flex-wrap items-end gap-2 border-t border-neutral-100 pt-3">
@@ -411,7 +443,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
                       const years = Number(life);
                       if (!years) return toast.error("Indique a vida útil em anos.");
                       decideAsset(doc.id, true, years);
-                      toast.success("Activo adicionado ao mapa de meios fixos");
+                      toast.success("Activo adicionado ao mapa de imobilizados");
                     }}
                     className="h-10"
                   >

@@ -38,6 +38,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDate, formatPeriod } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { BatchPeriod } from "@/features/dados/store";
+import type { Period } from "@/lib/rules/period";
 import { KIND_COLOR, STATUS_STYLE, statusText } from "./status";
 import { BATCH_KIND_LABEL, type Batch, type BatchKind, type BatchStatus } from "./types";
 
@@ -50,17 +52,39 @@ function matchesView(b: Batch, view: View) {
   return b.status === (view as BatchStatus);
 }
 
-function exportCsv(batches: Batch[], empresaName: string) {
-  const header = ["Envio", "Tipo", "Documentos", "Início do período", "Fim do período", "Enviado em", "Estado"];
-  const rows = batches.map((b) => [
-    b.code,
-    BATCH_KIND_LABEL[b.kind],
-    String(b.documentCount),
-    formatDate(b.periodStart),
-    formatDate(b.periodEnd),
-    formatDate(b.submittedAt),
-    statusText(b),
-  ]);
+const MONTH = new Intl.DateTimeFormat("pt-AO", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** "Novembro de 2026" quando o período é um mês inteiro; senão as duas datas. */
+function periodLabel(p: Period): string {
+  const end = new Date(`${p.end}T00:00:00Z`);
+  const next = new Date(end.getTime() + 86_400_000);
+  if (p.start.endsWith("-01") && p.start.slice(0, 7) === p.end.slice(0, 7) && next.getUTCDate() === 1) {
+    const m = MONTH.format(new Date(`${p.start}T00:00:00Z`));
+    return m.charAt(0).toUpperCase() + m.slice(1);
+  }
+  return formatPeriod(p.start, p.end);
+}
+
+function periodText(bp: BatchPeriod): string {
+  if (!bp.period) return "Por determinar";
+  return bp.confirmed ? periodLabel(bp.period) : `${periodLabel(bp.period)} (sugerido)`;
+}
+
+function exportCsv(batches: Batch[], empresaName: string, periodOf: (id: string) => BatchPeriod) {
+  const header = ["Envio", "Tipo", "Documentos", "Início do período", "Fim do período", "Período confirmado", "Enviado em", "Estado"];
+  const rows = batches.map((b) => {
+    const p = periodOf(b.id);
+    return [
+      b.code,
+      BATCH_KIND_LABEL[b.kind],
+      String(b.documentCount),
+      p.period ? formatDate(p.period.start) : "",
+      p.period ? formatDate(p.period.end) : "",
+      p.confirmed ? "Sim" : "Não",
+      formatDate(b.submittedAt),
+      statusText(b),
+    ];
+  });
   const escape = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   // `;` como separador e BOM para o Excel em português abrir correctamente.
   const csv = "﻿" + [header, ...rows].map((r) => r.map(escape).join(";")).join("\r\n");
@@ -77,10 +101,14 @@ export function BatchesTable({
   batches,
   empresaName,
   highlightId,
+  periodOf,
+  onConfirmPeriod,
 }: {
   batches: Batch[];
   empresaName: string;
   highlightId: string | null;
+  periodOf: (batchId: string) => BatchPeriod;
+  onConfirmPeriod: (batch: Batch, period: Period) => void;
 }) {
   const [view, setView] = useState<View>("todos");
   const [query, setQuery] = useState("");
@@ -92,7 +120,7 @@ export function BatchesTable({
   const tabs: TabItem<View>[] = [
     { value: "todos", label: "Todos", icon: InboxIcon, count: count("todos") },
     { value: "a_processar", label: "A processar", icon: Loading03Icon, count: count("a_processar") },
-    { value: "em_revisao", label: "Em revisão", icon: CheckListIcon, count: count("em_revisao") },
+    { value: "em_revisao", label: "Revisão necessária", icon: CheckListIcon, count: count("em_revisao") },
     { value: "concluido", label: "Concluídos", icon: CheckmarkCircle02Icon, count: count("concluido") },
     { value: "erro", label: "Com erro", icon: MultiplicationSignCircleIcon, count: count("erro") },
   ];
@@ -102,7 +130,7 @@ export function BatchesTable({
     (b) =>
       matchesView(b, view) &&
       (kind === "todos" || b.kind === kind) &&
-      (!q || [b.code, BATCH_KIND_LABEL[b.kind], formatPeriod(b.periodStart, b.periodEnd)].join(" ").toLowerCase().includes(q)),
+      (!q || [b.code, BATCH_KIND_LABEL[b.kind], periodText(periodOf(b.id))].join(" ").toLowerCase().includes(q)),
   );
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
@@ -168,9 +196,10 @@ export function BatchesTable({
               <SelectItem value="compras">Compras</SelectItem>
               <SelectItem value="vendas">Vendas</SelectItem>
               <SelectItem value="misto">Compras e vendas</SelectItem>
+              <SelectItem value="por_identificar">Por identificar</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" className="h-10" onClick={() => exportCsv(filtered, empresaName)} disabled={filtered.length === 0}>
+          <Button variant="outline" className="h-10" onClick={() => exportCsv(filtered, empresaName, periodOf)} disabled={filtered.length === 0}>
             <HugeiconsIcon icon={Download01Icon} size={17} />
             Exportar
           </Button>
@@ -186,7 +215,7 @@ export function BatchesTable({
           selectedRows.length > 0 && (
             <span className="flex animate-in items-center gap-2 text-[14px] duration-200 fade-in">
               <span className="text-neutral-600 tabular-nums">{selectedRows.length} seleccionados</span>
-              <Button size="sm" className="h-8" onClick={() => exportCsv(selectedRows, empresaName)}>
+              <Button size="sm" className="h-8" onClick={() => exportCsv(selectedRows, empresaName, periodOf)}>
                 <HugeiconsIcon icon={Download01Icon} size={15} />
                 Exportar selecção
               </Button>
@@ -234,7 +263,9 @@ export function BatchesTable({
                       <td className={td}>
                         <DotPill color={KIND_COLOR[b.kind]}>{BATCH_KIND_LABEL[b.kind]}</DotPill>
                       </td>
-                      <td className={cn(td, "tabular-nums")}>{formatPeriod(b.periodStart, b.periodEnd)}</td>
+                      <td className={td}>
+                        <PeriodCell batch={b} value={periodOf(b.id)} onConfirm={onConfirmPeriod} />
+                      </td>
                       <td className={cn(td, "text-right tabular-nums")}>{b.documentCount}</td>
                       <td className={cn(td, "text-neutral-600 tabular-nums")}>{formatDate(b.submittedAt)}</td>
                       <td className={td}>
@@ -260,6 +291,31 @@ export function BatchesTable({
         </div>
         <Pagination page={current} pages={pages} total={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
       </Group>
+    </div>
+  );
+}
+
+function PeriodCell({ batch, value, onConfirm }: { batch: Batch; value: BatchPeriod; onConfirm: (batch: Batch, period: Period) => void }) {
+  if (!value.period) {
+    const pending = batch.status === "em_fila" || batch.status === "a_processar";
+    return <span className="text-neutral-500">{pending ? "Depois da leitura" : "Por determinar"}</span>;
+  }
+  if (value.confirmed) return <span className="tabular-nums">{periodLabel(value.period)}</span>;
+  const s = value.suggestion;
+  const period = value.period;
+  return (
+    <div className="leading-tight">
+      <span className="tabular-nums">{periodLabel(period)}</span>
+      <span className="mt-1 flex items-center gap-2 text-[13px] whitespace-nowrap text-neutral-500">
+        sugerido{s && s.outside + s.undated > 0 ? ` · ${s.outside + s.undated} ${s.outside + s.undated === 1 ? "documento fora" : "documentos fora"}` : ""}
+        <button
+          type="button"
+          onClick={() => onConfirm(batch, period)}
+          className="cursor-pointer font-medium text-brand-600 underline-offset-4 hover:underline"
+        >
+          Confirmar
+        </button>
+      </span>
     </div>
   );
 }

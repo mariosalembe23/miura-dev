@@ -204,7 +204,7 @@ export function MeiosFixos() {
   async function exportXlsx() {
     setBusy(true);
     try {
-      const fileName = `meios-fixos-${slug(empresa.name)}-${year}.xlsx`;
+      const fileName = `imobilizados-${slug(empresa.name)}-${year}.xlsx`;
       const money = (c: number) => c / 100;
       const meta: [string, string][] = [
         ["Empresa", `${empresa.name} · NIF ${empresa.nif}`],
@@ -216,7 +216,7 @@ export function MeiosFixos() {
         sheets: [
           {
             name: "Activos",
-            title: "Mapa de meios fixos",
+            title: "Mapa de imobilizados",
             meta,
             columns: [
               { header: "Código", key: "codigo", width: 10 },
@@ -281,7 +281,7 @@ export function MeiosFixos() {
         ],
       });
       recordExport({ empresaId: empresa.id, map: "meios_fixos", fileName, rows: assets.length, filters: `Exercício ${year}` });
-      toast.success("Mapa de meios fixos exportado", { description: fileName });
+      toast.success("Mapa de imobilizados exportado", { description: fileName });
     } catch {
       toast.error("Não foi possível exportar o mapa.");
     } finally {
@@ -300,7 +300,7 @@ export function MeiosFixos() {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <UnderlineTabs label="Meios fixos" tabs={tabs} value={tab} onChange={setTab} />
+        <UnderlineTabs label="Imobilizados" tabs={tabs} value={tab} onChange={setTab} />
         <div className="flex gap-2 pb-2">
           <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
             <SelectTrigger aria-label="Exercício" className="h-10 w-44 text-[14px]">
@@ -438,7 +438,7 @@ export function MeiosFixos() {
                       Balancete <span className="text-night tabular-nums">{formatKz(x.bal)}</span>
                     </p>
                     <p className="flex justify-between text-neutral-600">
-                      Mapa de meios fixos <span className="text-night tabular-nums">{formatKz(x.map)}</span>
+                      Mapa de imobilizados <span className="text-night tabular-nums">{formatKz(x.map)}</span>
                     </p>
                     <p className={cn("pt-1 text-[13px]", ok(x.bal, x.map) ? "text-emerald-700" : "text-amber-700")}>
                       {ok(x.bal, x.map) ? "Concilia (diferença de arredondamento)" : `Diferença de ${formatKz(x.bal - x.map)} — verificar`}

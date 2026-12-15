@@ -84,23 +84,54 @@ export const PGC_DEFAULT: Account[] = [
   a("88", "Resultado líquido do exercício", "mista"),
 ];
 
+/**
+ * Diários e tipos de documento do Primavera (Professional V10, AKZ), a partir da captura enviada
+ * no documento de alterações v1.4. MN = mercado nacional, ME = mercado estrangeiro.
+ * Os documentos dos diários 41 em diante não eram visíveis na captura: ficam vazios até o
+ * contabilista os acrescentar (nada é inventado). Confirmar sempre contra o Primavera da empresa.
+ */
 export const JOURNALS_DEFAULT: Journal[] = [
-  { code: "01", name: "Compras", kind: "compras" },
-  { code: "02", name: "Vendas", kind: "vendas" },
-  { code: "03", name: "Caixa", kind: "caixa" },
-  { code: "04", name: "Bancos", kind: "bancos" },
-  { code: "05", name: "Operações diversas", kind: "operacoes_diversas" },
-  { code: "00", name: "Abertura", kind: "abertura" },
+  { code: "10", name: "Abertura", note: "Subscrição de capital", documents: [{ code: "101", name: "Abertura" }] },
+  { code: "21", name: "Caixa AKZ", note: "Operações em numerário em Kwanza", documents: [{ code: "211", name: "Caixa AKZ - Pagamentos" }, { code: "212", name: "Caixa AKZ - Recebimentos" }] },
+  { code: "22", name: "Caixa USD", note: "Operações em numerário em dólar ou divisa", documents: [{ code: "221", name: "Caixa USD - Pagamentos" }, { code: "222", name: "Caixa USD - Recebimentos" }] },
+  { code: "31", name: "Bancos - Depósitos", note: "Operações bancárias relacionadas com depósitos bancários", documents: [{ code: "311", name: "Bancos - Depósitos" }] },
+  {
+    code: "32",
+    name: "Bancos - Pagamentos",
+    note: "Operações bancárias relacionadas com pagamentos via banco",
+    documents: [
+      { code: "321", name: "Bancos - Cheques" },
+      { code: "322", name: "Bancos - Pag. Automáticos" },
+      { code: "323", name: "Bancos - Pag. Pessoal" },
+    ],
+  },
+  { code: "33", name: "Bancos - Outros Mov.", note: "Operações bancárias cujos documentos não são emitidos pelo banco", documents: [{ code: "331", name: "Outros Docs. Bancários" }] },
+  { code: "41", name: "Compras - MN", note: "Compra de mercadoria a prazo no mercado nacional", documents: [] },
+  { code: "43", name: "Compras - ME", note: "Compra de mercadoria a prazo no mercado estrangeiro (importação)", documents: [] },
+  { code: "49", name: "Compras - Imobilizado", note: "Compra de imobilizado a prazo", documents: [] },
+  { code: "51", name: "Vendas - Crédito - MN", note: "Venda de mercadoria a prazo no mercado nacional", documents: [] },
+  { code: "53", name: "Vendas - Crédito - ME", note: "Venda de mercadoria a prazo no mercado estrangeiro (exportação)", documents: [] },
+  { code: "54", name: "Vendas - Imobilizado - MN", note: "Venda de imobilizado a prazo", documents: [] },
+  { code: "56", name: "Vendas - Dinheiro - MN", note: "", documents: [] },
+  { code: "58", name: "Vendas - Dinheiro - ME", note: "", documents: [] },
+  { code: "59", name: "Vendas - Acertos", note: "", documents: [] },
+  { code: "61", name: "Salário", note: "Processamento de salário", documents: [] },
+  { code: "62", name: "Apuramento do IVA", note: "Apuramento mensal do IVA", documents: [] },
 ];
 
-export const JOURNAL_KIND_LABEL: Record<Journal["kind"], string> = {
-  compras: "Compras",
-  vendas: "Vendas",
-  caixa: "Caixa",
-  bancos: "Bancos",
-  operacoes_diversas: "Operações diversas",
-  abertura: "Abertura",
-};
+export function journalName(journals: Journal[], code: string): string {
+  return journals.find((j) => j.code === code)?.name ?? "";
+}
+
+/**
+ * Código do tipo de documento a usar no lançamento: o escolhido, ou o único do diário.
+ * `null` quando o diário tem vários (ou nenhum) e ninguém escolheu: fica em falta.
+ */
+export function effectiveJournalDoc(journals: Journal[], journal: string, chosen: string | null): string | null {
+  const docs = journals.find((j) => j.code === journal)?.documents ?? [];
+  if (chosen && docs.some((d) => d.code === chosen)) return chosen;
+  return docs.length === 1 ? docs[0].code : null;
+}
 
 /** Profundidade na árvore: "7" → 0, "75" → 1, "75.2" → 2, "75.2.17" → 3. */
 export function accountDepth(code: string): number {

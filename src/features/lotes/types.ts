@@ -1,5 +1,6 @@
 export type DocumentKind = "compras" | "vendas";
-export type BatchKind = DocumentKind | "misto";
+/** Deduzido da estrutura da pasta (ou, no worker, do NIF); nunca perguntado ao contabilista. */
+export type BatchKind = DocumentKind | "misto" | "por_identificar";
 
 export type BatchStatus = "em_fila" | "a_processar" | "em_revisao" | "concluido" | "erro";
 
@@ -8,9 +9,12 @@ export type Batch = {
   code: string;
   empresaId: string;
   kind: BatchKind;
-  /** ISO aaaa-mm-dd */
-  periodStart: string;
-  periodEnd: string;
+  /**
+   * Período confirmado pelo contabilista (ISO aaaa-mm-dd). Ausente enquanto não confirmar:
+   * nesse caso usa-se o período sugerido a partir das datas dos documentos.
+   */
+  periodStart?: string;
+  periodEnd?: string;
   submittedAt: string;
   documentCount: number;
   status: BatchStatus;
@@ -22,12 +26,13 @@ export const BATCH_KIND_LABEL: Record<BatchKind, string> = {
   compras: "Compras",
   vendas: "Vendas",
   misto: "Compras e vendas",
+  por_identificar: "Por identificar",
 };
 
 export const BATCH_STATUS_LABEL: Record<BatchStatus, string> = {
   em_fila: "Em fila",
   a_processar: "A processar",
-  em_revisao: "Em revisão",
+  em_revisao: "Revisão necessária",
   concluido: "Concluído",
   erro: "Erro",
 };

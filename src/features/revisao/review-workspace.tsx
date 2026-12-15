@@ -99,7 +99,7 @@ export function ReviewWorkspace() {
   const router = useRouter();
   const params = useSearchParams();
   const store = useStore();
-  const { empresa, docs, accounts, journals, ctxFor } = useEmpresaData();
+  const { empresa, docs, accounts, journals, batches, ctxFor } = useEmpresaData();
   const [view, setView] = useState<QueueView>("por_rever");
   const [tab, setTab] = useState<Tab>("campos");
   const [active, setActive] = useState<FieldKey | null>(null);
@@ -147,7 +147,7 @@ export function ReviewWorkspace() {
     setConfirmOpen(false);
     const next = nextId();
     toast.success(`${doc.fields.number.value ?? "Documento"} aprovado`, {
-      description: doc.asset && doc.asset.decision === null ? "Decida agora se entra no mapa de meios fixos." : undefined,
+      description: doc.asset && doc.asset.decision === null ? "Decida agora se entra no mapa de imobilizados." : undefined,
       action: next ? { label: "Seguinte", onClick: () => go(next) } : undefined,
     });
     if (doc.asset && doc.asset.decision === null) setTab("classificacao");
@@ -286,7 +286,7 @@ export function ReviewWorkspace() {
             {tab === "campos" && <FieldsTab doc={doc} active={active} onActive={setActive} />}
             {tab === "classificacao" && <ClassificationTab key={doc.id} doc={doc} accounts={accounts} journals={journals} />}
             {tab === "validacao" && <ValidationTab results={results} />}
-            {tab === "historico" && <HistoryTab entries={docHistory} readAt={`${ctx.batch?.submittedAt ?? "2026-12-01"}T08:14:00`} />}
+            {tab === "historico" && <HistoryTab entries={docHistory} readAt={`${batches.find((b) => b.id === doc.batchId)?.submittedAt ?? "2026-12-01"}T08:14:00`} />}
           </div>
           {doc.approvedBy && (
             <p className="border-t border-neutral-200 px-4 py-3 text-[13px] text-neutral-500">

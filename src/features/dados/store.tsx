@@ -14,16 +14,22 @@ import type { Batch } from "@/features/lotes/types";
 import { useSession } from "@/features/auth/session";
 import { CURRENT_USER } from "@/features/painel/user";
 import { EMPRESAS } from "@/features/empresas/data";
-import { JOURNALS_DEFAULT, PGC_DEFAULT } from "./plano-pgc";
-import { SEED_ASSETS, SEED_BALANCETES, SEED_DOCS, SEED_HISTORY } from "./seed";
+import { JOURNALS_DEFAULT, PGC_DEFAULT, effectiveJournalDoc, journalName } from "./plano-pgc";
+import { SEED_ASSETS, SEED_BALANCETES, SEED_DOCS, SEED_HISTORY, SEED_REGIMES } from "./seed";
 import { REVIEW_LABEL, accountLabel } from "./derive";
-import type { Account, Asset, BalanceteState, Doc, ExportRecord, FieldKey, HistoryEntry, Journal, ReviewState } from "./types";
+import type { Account, Asset, BalanceteState, Doc, ExportRecord, FieldKey, HistoryEntry, Journal, JournalDocument, RegimeChange, ReviewState } from "./types";
+import { IVA_REGIME_LABEL, II_REGIME_LABEL } from "@/features/empresas/data";
+import { suggestPeriod, type Period, type PeriodSuggestion } from "@/lib/rules/period";
+import { regimeAt } from "@/lib/rules/regime";
 import { FIELD_LABEL } from "./derive";
 import { formatDate } from "@/lib/format";
 import { parseKz } from "@/lib/rules/money";
 import { parseDatePt } from "@/lib/rules/normalize";
 
-type ClassificationPatch = Partial<Pick<Doc, "journal" | "mainAccount" | "vatAccount" | "partyAccount" | "justification">>;
+type ClassificationPatch = Partial<Pick<Doc, "journal" | "journalDoc" | "mainAccount" | "vatAccount" | "partyAccount" | "justification">>;
+
+/** Período de um envio: o confirmado, ou o sugerido pelas datas dos documentos. */
+export type BatchPeriod = { period: Period | null; confirmed: boolean; suggestion: PeriodSuggestion | null };
 
 type Store = {
   batches: Batch[];
@@ -34,6 +40,7 @@ type Store = {
   assets: Asset[];
   balancetes: BalanceteState[];
   exports: ExportRecord[];
+  regimes: RegimeChange[];
   highlightBatchId: string | null;
 
   createBatch: (input: NewBatchInput) => Batch;
@@ -44,6 +51,9 @@ type Store = {
   updateAsset: (id: string, patch: Partial<Pick<Asset, "usefulLifeYears" | "location" | "state" | "name">>) => void;
   addAccount: (empresaId: string, account: Account) => void;
   addJournal: (empresaId: string, journal: Journal) => void;
+  addJournalDocument: (empresaId: string, journalCode: string, document: JournalDocument) => void;
+  confirmPeriod: (batchId: string, period: Period) => void;
+  addRegimeChange: (change: Omit<RegimeChange, "id" | "user" | "at">) => void;
   saveBalancete: (empresaId: string, referenceDate: string, fileName: string) => void;
   ackBalanceteIssue: (empresaId: string, referenceDate: string, key: string) => void;
   confirmBalancete: (empresaId: string, referenceDate: string) => void;
@@ -84,7 +94,7 @@ function advance(batches: Batch[]): { next: Batch[]; finished: Batch[] } {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const { current } = useEmpresa();
+  const { current, empresas, update: updateEmpresa } = useEmpresa();
   const { user } = useSession();
   const [batches, setBatches] = useState<Batch[]>(SAMPLE_BATCHES);
   const batchesRef = useRef(batches);
@@ -95,6 +105,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [journals, setJournals] = useState<Record<string, Journal[]>>(() => perEmpresa(JOURNALS_DEFAULT));
   const [assets, setAssets] = useState<Asset[]>(SEED_ASSETS);
   const [balancetes, setBalancetes] = useState<BalanceteState[]>(SEED_BALANCETES);
+  const [regimes, setRegimes] = useState<RegimeChange[]>(SEED_REGIMES);
   const [exports, setExports] = useState<ExportRecord[]>([
     { id: "x-1", empresaId: "emp-1", map: "receitas_despesas", fileName: "receitas-despesas-2026-10.xlsx", rows: 158, filters: "Outubro 2026 · aprovados", user: CURRENT_USER.name, at: "2026-11-08T16:20:00" },
     { id: "x-2", empresaId: "emp-1", map: "meios_fixos", fileName: "meios-fixos-2026-10.xlsx", rows: 4, filters: "Exercício 2026", user: CURRENT_USER.name, at: "2026-11-08T16:24:00" },
@@ -132,18 +143,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     assets,
     balancetes,
     exports,
+    regimes,
     highlightBatchId,
 
     createBatch(input) {
-      const year = input.periodStart.slice(0, 4);
+      const year = nowIso().slice(0, 4);
       const next = Math.max(0, ...batchesRef.current.map((b) => Number(b.code.slice(-4)) || 0)) + 1;
       const batch: Batch = {
         id: crypto.randomUUID(),
         code: `ENV-${year}-${String(next).padStart(4, "0")}`,
         empresaId: current.id,
         kind: input.kind,
-        periodStart: input.periodStart,
-        periodEnd: input.periodEnd,
         submittedAt: nowIso().slice(0, 10),
         documentCount: input.documentCount,
         status: "em_fila",
@@ -176,17 +186,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const acc = accounts[doc.empresaId] ?? [];
       const labels: Record<keyof ClassificationPatch, string> = {
         journal: "Diário",
+        journalDoc: "Documento",
         mainAccount: doc.kind === "compras" ? "Conta de custo / activo" : "Conta de proveito",
         vatAccount: "Conta de IVA",
         partyAccount: doc.kind === "compras" ? "Conta do fornecedor" : "Conta do cliente",
         justification: "Justificação",
       };
-      for (const [k, v] of Object.entries(patch) as [keyof ClassificationPatch, string][]) {
+      const jr = journals[doc.empresaId] ?? JOURNALS_DEFAULT;
+      // Mudar de diário sem indicar o documento limpa o documento anterior (pertencia ao outro diário).
+      const full: ClassificationPatch = patch.journal && patch.journal !== doc.journal && !("journalDoc" in patch) ? { ...patch, journalDoc: null } : patch;
+      for (const [k, v] of Object.entries(full) as [keyof ClassificationPatch, string | null][]) {
         if (doc[k] === v) continue;
-        const show = (x: string) => (k === "journal" || k === "justification" ? x : accountLabel(acc, x));
+        const show = (x: string | null): string | null => {
+          if (x === null) return null;
+          if (k === "justification") return x;
+          if (k === "journal") return `${x} ${journalName(jr, x)}`.trim();
+          if (k === "journalDoc") return `${x} ${jr.flatMap((j) => j.documents).find((t) => t.code === x)?.name ?? ""}`.trim();
+          return accountLabel(acc, x);
+        };
         log({ entity: "lancamento", entityId: docId, field: labels[k], before: show(doc[k]), after: show(v) });
       }
-      patchDoc(docId, (d) => ({ ...d, ...patch, review: d.review === "aprovado" ? "revisto" : d.review }));
+      patchDoc(docId, (d) => ({ ...d, ...full, review: d.review === "aprovado" ? "revisto" : d.review }));
     },
 
     setReview(docId, state) {
@@ -255,6 +275,51 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       log({ entity: "diario", entityId: empresaId, field: "Novo diário", before: null, after: `${journal.code} ${journal.name}` });
     },
 
+    addJournalDocument(empresaId, journalCode, document) {
+      setJournals((prev) => ({
+        ...prev,
+        [empresaId]: (prev[empresaId] ?? JOURNALS_DEFAULT).map((j) =>
+          j.code === journalCode ? { ...j, documents: [...j.documents, document].sort((a, b) => a.code.localeCompare(b.code)) } : j,
+        ),
+      }));
+      log({ entity: "diario", entityId: empresaId, field: `Novo documento no diário ${journalCode}`, before: null, after: `${document.code} ${document.name}` });
+    },
+
+    confirmPeriod(batchId, period) {
+      const batch = batches.find((b) => b.id === batchId);
+      if (!batch) return;
+      const updated = batchesRef.current.map((b) => (b.id === batchId ? { ...b, periodStart: period.start, periodEnd: period.end } : b));
+      batchesRef.current = updated;
+      setBatches(updated);
+      log({
+        entity: "envio",
+        entityId: batchId,
+        field: `Período do envio ${batch.code}`,
+        before: batch.periodStart && batch.periodEnd ? `${formatDate(batch.periodStart)} – ${formatDate(batch.periodEnd)}` : "Sugerido",
+        after: `${formatDate(period.start)} – ${formatDate(period.end)}`,
+      });
+    },
+
+    addRegimeChange(change) {
+      const entry: RegimeChange = { ...change, id: crypto.randomUUID(), user: user.name, at: nowIso() };
+      const empresa = empresas.find((e) => e.id === change.empresaId);
+      const own = regimes.filter((r) => r.empresaId === change.empresaId);
+      const initial: RegimeChange[] =
+        own.length || !empresa
+          ? []
+          : [{ id: `r-${empresa.id}`, empresaId: empresa.id, ivaRegime: empresa.ivaRegime, iiRegime: empresa.iiRegime, from: empresa.startDate, note: "Enquadramento no registo da empresa", user: "—", at: `${empresa.startDate}T00:00:00` }];
+      const empresaChanges = [...initial, ...own, entry];
+      const before = regimeAt(empresaChanges.slice(0, -1), change.from);
+      setRegimes((prev) => [...prev, ...initial, entry]);
+      const show = (r: Pick<RegimeChange, "ivaRegime" | "iiRegime"> | null) => (r ? `IVA: ${IVA_REGIME_LABEL[r.ivaRegime]} · II: ${II_REGIME_LABEL[r.iiRegime]}` : null);
+      log({ entity: "empresa", entityId: change.empresaId, field: `Enquadramento fiscal a partir de ${formatDate(change.from)}`, before: show(before), after: show(entry) });
+      // O perfil mostra o regime em vigor hoje.
+      const today = regimeAt(empresaChanges, nowIso().slice(0, 10));
+      if (today && empresa && (empresa.ivaRegime !== today.ivaRegime || empresa.iiRegime !== today.iiRegime)) {
+        updateEmpresa(change.empresaId, { ivaRegime: today.ivaRegime, iiRegime: today.iiRegime });
+      }
+    },
+
     saveBalancete(empresaId, referenceDate, fileName) {
       const previous = balancetes.find((b) => b.empresaId === empresaId && b.referenceDate === referenceDate);
       // TODO(Supabase): guardar o ficheiro no Storage e pô-lo na fila de leitura.
@@ -297,18 +362,47 @@ export function useEmpresaData() {
   const accounts = s.accounts[current.id] ?? PGC_DEFAULT;
   const batches = s.batches.filter((b) => b.empresaId === current.id);
   const balancetes = s.balancetes.filter((b) => b.empresaId === current.id).sort((a, b) => b.referenceDate.localeCompare(a.referenceDate));
+  const journals = s.journals[current.id] ?? JOURNALS_DEFAULT;
+  const docs = s.docs.filter((d) => d.empresaId === current.id);
+  const ownRegimes = s.regimes.filter((r) => r.empresaId === current.id);
+  // Empresa registada nesta sessão: o enquadramento do registo vale desde o início de actividade.
+  const regimes: RegimeChange[] = ownRegimes.length
+    ? ownRegimes
+    : [{ id: `r-${current.id}`, empresaId: current.id, ivaRegime: current.ivaRegime, iiRegime: current.iiRegime, from: current.startDate, note: "Enquadramento no registo da empresa", user: "—", at: `${current.startDate}T00:00:00` }];
+
+  const periods = new Map<string, BatchPeriod>();
+  for (const b of batches) {
+    const suggestion = suggestPeriod(docs.filter((d) => d.batchId === b.id).map((d) => parseDatePt(d.fields.date.value)));
+    const confirmed = !!(b.periodStart && b.periodEnd);
+    periods.set(b.id, {
+      period: confirmed ? { start: b.periodStart!, end: b.periodEnd! } : (suggestion?.period ?? null),
+      confirmed,
+      suggestion,
+    });
+  }
+  const periodOf = (batchId: string): BatchPeriod => periods.get(batchId) ?? { period: null, confirmed: false, suggestion: null };
+
   return {
     empresa: current,
     accounts,
-    journals: s.journals[current.id] ?? JOURNALS_DEFAULT,
+    journals,
     batches,
-    docs: s.docs.filter((d) => d.empresaId === current.id),
+    docs,
+    regimes,
+    periodOf,
+    /** Código do documento do Primavera para o lançamento (escolhido ou único do diário) */
+    journalDocOf: (d: Doc) => effectiveJournalDoc(journals, d.journal, d.journalDoc),
     assets: s.assets.filter((a) => a.empresaId === current.id),
     /** Todos os balancetes da empresa, do mais recente para o mais antigo */
     balancetes,
     /** O mais recente já lido, com contas e saldos */
     balancete: balancetes.find((b) => !b.awaitingRead) ?? null,
     exports: s.exports.filter((x) => x.empresaId === current.id),
-    ctxFor: (d: Doc) => ({ empresa: current, accounts, batch: s.batches.find((b) => b.id === d.batchId) }),
+    ctxFor: (d: Doc) => {
+      const date = parseDatePt(d.fields.date.value);
+      // Sem data legível, usa o regime actual da empresa.
+      const regime = date ? regimeAt(regimes, date) : null;
+      return { empresa: current, accounts, period: periodOf(d.batchId).period, ivaRegime: regime?.ivaRegime ?? current.ivaRegime };
+    },
   };
 }

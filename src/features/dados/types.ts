@@ -46,8 +46,10 @@ export type Doc = {
   page: number;
   pages: number;
   fields: Record<FieldKey, ExtractedField>;
-  /** Classificação sugerida (e eventualmente corrigida) */
+  /** Classificação sugerida (e eventualmente corrigida): diário e tipo de documento do Primavera */
   journal: string;
+  /** Código do tipo de documento (3 dígitos); `null` = ainda não definido para este diário */
+  journalDoc: string | null;
   mainAccount: string;
   vatAccount: string;
   partyAccount: string;
@@ -70,11 +72,15 @@ export type Account = {
   custom?: boolean;
 };
 
-export type Journal = { code: string; name: string; kind: "compras" | "vendas" | "caixa" | "bancos" | "operacoes_diversas" | "abertura" };
+/** Tipo de documento contabilístico do Primavera (ex.: 212 Caixa AKZ - Recebimentos). */
+export type JournalDocument = { code: string; name: string };
+
+/** Diário do Primavera, com os tipos de documento que lhe pertencem. */
+export type Journal = { code: string; name: string; note: string; documents: JournalDocument[] };
 
 export type HistoryEntry = {
   id: string;
-  entity: "documento" | "lancamento" | "activo" | "balancete" | "plano_contas" | "diario" | "empresa";
+  entity: "documento" | "lancamento" | "activo" | "balancete" | "plano_contas" | "diario" | "empresa" | "envio";
   entityId: string;
   /** Texto curto: o que mudou */
   field: string;
@@ -118,10 +124,36 @@ export type BalanceteState = {
   confirmedAt?: string;
 };
 
+export type ExportMap = "receitas" | "despesas" | "receitas_despesas" | "meios_fixos" | "lancamentos" | "fornecedores" | "clientes" | "balancete";
+
+export const EXPORT_MAP_LABEL: Record<ExportMap, string> = {
+  receitas: "Mapa de receitas",
+  despesas: "Mapa de despesas",
+  receitas_despesas: "Receitas e despesas",
+  meios_fixos: "Mapa de imobilizados",
+  lancamentos: "Mapa de lançamento",
+  fornecedores: "Mapa de fornecedores",
+  clientes: "Mapa de clientes",
+  balancete: "Balancete processado",
+};
+
+/** Alteração do enquadramento fiscal, com data de efeito. Só inserção. */
+export type RegimeChange = {
+  id: string;
+  empresaId: string;
+  ivaRegime: "geral" | "transitorio" | "nao_sujeicao";
+  iiRegime: "geral" | "simplificado";
+  /** ISO aaaa-mm-dd: a partir de quando se aplica */
+  from: string;
+  note: string;
+  user: string;
+  at: string;
+};
+
 export type ExportRecord = {
   id: string;
   empresaId: string;
-  map: "receitas_despesas" | "meios_fixos";
+  map: ExportMap;
   fileName: string;
   rows: number;
   filters: string;

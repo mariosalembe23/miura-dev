@@ -123,7 +123,7 @@ export function SidebarBody({
         </button>
       )}
 
-      <nav aria-label="Navegação principal" className="mt-5 flex-1 overflow-y-auto">
+      <nav aria-label="Navegação principal" className="scroll-quiet mt-5 flex-1 overflow-y-auto">
         {NAV_SECTIONS.map((s, i) => (
           <Section key={s.title} section={s} first={i === 0} collapsed={collapsed} pendingReview={pendingReview} onNavigate={onNavigate} />
         ))}

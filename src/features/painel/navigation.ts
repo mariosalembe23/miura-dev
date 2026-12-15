@@ -9,12 +9,14 @@ import {
   Home01Icon,
   Invoice03Icon,
   Note01Icon,
-  PackageIcon,
+  Analytics01Icon,
+  Legal01Icon,
 } from "@hugeicons/core-free-icons";
 
 type IconSvg = typeof Home01Icon;
 
-export type NavItem = { label: string; href: string; icon: IconSvg; badge?: "review" };
+/** `match`: prefixos extra que também activam o item (ex.: todos os mapas). */
+export type NavItem = { label: string; href: string; icon: IconSvg; badge?: "review"; match?: string[] };
 export type NavSection = { title: string; items: NavItem[] };
 
 /** A ordem das secções segue o trabalho do contabilista: carregar, rever, exportar. */
@@ -34,8 +36,8 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Resultados",
     items: [
-      { label: "Receitas e despesas", href: "/mapas/receitas-despesas", icon: Invoice03Icon },
-      { label: "Meios fixos", href: "/mapas/meios-fixos", icon: PackageIcon },
+      { label: "Mapas", href: "/mapas/fornecedores", icon: Invoice03Icon, match: ["/mapas"] },
+      { label: "Demonstrações financeiras", href: "/demonstracoes/balancete", icon: Analytics01Icon, match: ["/demonstracoes"] },
       { label: "Exportação", href: "/exportacao", icon: Download04Icon },
     ],
   },
@@ -44,18 +46,26 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Empresas", href: "/empresas", icon: Building03Icon },
       { label: "Plano de contas", href: "/contabilidade/plano-contas", icon: BookOpen01Icon },
-      { label: "Diários", href: "/contabilidade/diarios", icon: Note01Icon },
+      { label: "Diários e documentos", href: "/contabilidade/diarios", icon: Note01Icon },
       { label: "Balancete", href: "/balancete", icon: BalanceScaleIcon },
+      { label: "Enquadramento fiscal", href: "/contabilidade/enquadramento-fiscal", icon: Legal01Icon },
     ],
   },
 ];
 
 export const NAV_ITEMS = NAV_SECTIONS.flatMap((s) => s.items.map((i) => ({ ...i, section: s.title })));
 
-/** Item activo: a correspondência exacta ou o prefixo mais longo. */
+const covers = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+/** Item activo: a correspondência exacta ou o prefixo mais longo (incluindo os de `match`). */
 export function activeHref(pathname: string): string {
-  const matches = NAV_ITEMS.filter((i) => (pathname === i.href || pathname.startsWith(`${i.href}/`)));
-  return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href ?? "";
+  let best = { href: "", length: -1 };
+  for (const i of NAV_ITEMS) {
+    for (const prefix of [i.href, ...(i.match ?? [])]) {
+      if (covers(pathname, prefix) && prefix.length > best.length) best = { href: i.href, length: prefix.length };
+    }
+  }
+  return best.href;
 }
 
 /** Páginas da conta (menu do avatar), fora da barra lateral. */

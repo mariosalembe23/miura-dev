@@ -20,6 +20,7 @@ export const KIND_COLOR: Record<BatchKind, string> = {
   compras: "#4f46e5",
   vendas: "#16a34a",
   misto: "#0e0e10",
+  por_identificar: "#a3a3a3",
 };
 
 export function statusText(b: Batch) {

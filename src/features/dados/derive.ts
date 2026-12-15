@@ -3,8 +3,8 @@ import { buildEntry, type EntryLine } from "@/lib/rules/entries";
 import { parseKz } from "@/lib/rules/money";
 import { parseDatePt } from "@/lib/rules/normalize";
 import { overallStatus, validateDocument, type ValidationResult, type ValidationStatus } from "@/lib/rules/validation";
-import type { Empresa } from "@/features/empresas/data";
-import type { Batch } from "@/features/lotes/types";
+import type { Period } from "@/lib/rules/period";
+import type { Empresa, IvaRegime } from "@/features/empresas/data";
 import type { Account, Doc, FieldKey, ReviewState } from "./types";
 
 export const FIELD_LABEL: Record<FieldKey, string> = {
@@ -50,7 +50,14 @@ export function entryFor(d: Doc): EntryLine[] {
   return buildEntry(d.kind, { journal: d.journal, mainAccount: d.mainAccount, vatAccount: d.vatAccount, partyAccount: d.partyAccount }, base, vat ?? 0);
 }
 
-export type DocContext = { empresa: Empresa; accounts: Account[]; batch?: Batch };
+export type DocContext = {
+  empresa: Empresa;
+  accounts: Account[];
+  /** Período do envio: o confirmado ou, até lá, o sugerido pelas datas. `null` = por determinar */
+  period: Period | null;
+  /** Regime do IVA em vigor na data do documento */
+  ivaRegime: IvaRegime;
+};
 
 export function validationFor(d: Doc, ctx: DocContext): ValidationResult[] {
   const codes = new Set(ctx.accounts.filter((a) => a.movement).map((a) => a.code));
@@ -67,8 +74,8 @@ export function validationFor(d: Doc, ctx: DocContext): ValidationResult[] {
     rate: f.rate.value,
     vat: f.vat.value,
     total: f.total.value,
-    period: { start: ctx.batch?.periodStart ?? "0000-01-01", end: ctx.batch?.periodEnd ?? "9999-12-31" },
-    ivaRegime: ctx.empresa.ivaRegime,
+    period: ctx.period,
+    ivaRegime: ctx.ivaRegime,
     entry: entryFor(d),
     accountExists: (c) => codes.has(c),
   });

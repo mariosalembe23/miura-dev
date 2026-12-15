@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  BalanceScaleIcon,
   Building03Icon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
@@ -16,20 +15,22 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Group } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DatePicker } from "@/components/date-picker";
+import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
-import { formatDate, previousDay } from "@/lib/format";
-import { BalanceteDialog } from "@/features/contabilidade/balancete-dialog";
-import { useEmpresaData } from "@/features/dados/store";
 import { useEmpresa } from "@/features/empresas/empresa-context";
 import { filesFromDrop, mergePicked, toPicked, type PickedFile } from "./drop";
 import { FileList } from "./file-list";
 import { DOCUMENT_EXTENSIONS, analyzeFolder, countDuplicates } from "./folder";
 import { newBatchSchema, type NewBatchInput } from "./schema";
 import type { Batch, BatchKind } from "./types";
+
+/** Tipo do envio a partir das subpastas (compras/, vendas/); sem pistas fica por identificar. */
+function kindFromFolders(byKind: { compras: number; vendas: number }): BatchKind {
+  if (byKind.compras && byKind.vendas) return "misto";
+  if (byKind.compras) return "compras";
+  if (byKind.vendas) return "vendas";
+  return "por_identificar";
+}
 
 const FORMATS = DOCUMENT_EXTENSIONS.join(", ").toUpperCase();
 
@@ -65,25 +66,14 @@ function FormError({ message }: { message?: string | null }) {
   return <FieldError className="animate-in text-[13px] duration-200 fade-in slide-in-from-top-1">{message}</FieldError>;
 }
 
-function Required() {
-  return <span className="text-red-600">*</span>;
-}
-
 export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) => Batch }) {
   const { current } = useEmpresa();
-  const { balancetes } = useEmpresaData();
-  const id = useId();
   const filesInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const picksRef = useRef<PickedFile[]>([]);
 
-  const [kind, setKind] = useState<BatchKind | "">("");
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
-  const [notes, setNotes] = useState("");
   const [picks, setPicks] = useState<PickedFile[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [balanceteOpen, setBalanceteOpen] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [stage, setStage] = useState<SubmitStage>("idle");
   const [uploadPct, setUploadPct] = useState(0);
@@ -96,9 +86,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
   const accepted = readable.filter((p) => acceptedKeys.has(p.key));
   const hashes = accepted.flatMap((p) => p.hash ?? []);
   const hashing = hashes.length < accepted.length;
-
-  const referenceDate = periodStart ? previousDay(periodStart) : null;
-  const balancete = balancetes.find((b) => b.referenceDate === referenceDate);
+  const kind = kindFromFolders(analysis.byKind);
   const clearError = (key: keyof NewBatchInput) => setErrors((prev) => ({ ...prev, [key]: undefined }));
 
   // Largar um ficheiro fora da área faria o browser abri-lo e perder o formulário.
@@ -132,14 +120,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
     clearError("documentCount");
     setLastCreated(null);
 
-    const { accepted: valid, byKind } = analyzeFolder(added.map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, key: p.key })));
-
-    // Sugere o tipo a partir da estrutura das pastas, se ainda não foi escolhido.
-    const suggested = byKind.compras && byKind.vendas ? "misto" : byKind.compras ? "compras" : byKind.vendas ? "vendas" : null;
-    if (suggested) {
-      setKind((prev) => prev || suggested);
-      clearError("kind");
-    }
+    const { accepted: valid } = analyzeFolder(added.map((p) => ({ name: p.file.name, path: p.path, size: p.file.size, key: p.key })));
 
     // Duplicados por hash do conteúdo (CLAUDE.md §3.2), com progresso visível.
     const validKeys = new Set(valid.map((f) => f.key));
@@ -176,10 +157,6 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
   }
 
   function reset() {
-    setKind("");
-    setPeriodStart("");
-    setPeriodEnd("");
-    setNotes("");
     updatePicks([]);
     setErrors({});
   }
@@ -187,13 +164,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const parsed = newBatchSchema.safeParse({
-      kind: kind || undefined,
-      periodStart,
-      periodEnd,
-      documentCount: accepted.length,
-      notes: notes.trim() || undefined,
-    });
+    const parsed = newBatchSchema.safeParse({ kind, documentCount: accepted.length });
 
     if (!parsed.success) {
       const next: FieldErrors = {};
@@ -202,7 +173,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
         next[key] ??= issue.message;
       }
       setErrors(next);
-      toast.error("Faltam dados no envio", { description: "Corrija os campos assinalados." });
+      toast.error("Ainda não há documentos", { description: next.documentCount });
       return;
     }
 
@@ -295,7 +266,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
           <FileList
             picks={picks}
             analysis={analysis}
-            batchKind={kind}
+            batchKind={kind === "por_identificar" ? "" : kind}
             hashed={hashes.length}
             duplicates={hashing ? null : countDuplicates(hashes)}
             disabled={busy}
@@ -303,98 +274,10 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
           />
         )}
 
-        <fieldset disabled={busy} className="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-          <Field data-invalid={!!errors.kind || undefined}>
-            <FieldLabel htmlFor={`${id}-kind`}>
-              Tipo de documentos <Required />
-            </FieldLabel>
-            <Select
-              value={kind}
-              onValueChange={(v) => {
-                setKind(v as BatchKind);
-                clearError("kind");
-              }}
-            >
-              <SelectTrigger id={`${id}-kind`} aria-invalid={!!errors.kind || undefined} className="w-full">
-                <SelectValue placeholder="Seleccionar" />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem value="compras">Compras</SelectItem>
-                <SelectItem value="vendas">Vendas</SelectItem>
-                <SelectItem value="misto">Compras e vendas</SelectItem>
-              </SelectContent>
-            </Select>
-            <FormError message={errors.kind} />
-          </Field>
-
-          <Field data-invalid={!!errors.periodStart || undefined}>
-            <FieldLabel htmlFor={`${id}-start`}>
-              Início do período <Required />
-            </FieldLabel>
-            <DatePicker
-              id={`${id}-start`}
-              value={periodStart}
-              invalid={!!errors.periodStart}
-              onChange={(v) => {
-                setPeriodStart(v);
-                clearError("periodStart");
-                if (periodEnd && periodEnd < v) setPeriodEnd("");
-              }}
-            />
-            <FormError message={errors.periodStart} />
-          </Field>
-
-          <Field data-invalid={!!errors.periodEnd || undefined}>
-            <FieldLabel htmlFor={`${id}-end`}>
-              Fim do período <Required />
-            </FieldLabel>
-            <DatePicker
-              id={`${id}-end`}
-              value={periodEnd}
-              min={periodStart || undefined}
-              invalid={!!errors.periodEnd}
-              onChange={(v) => {
-                setPeriodEnd(v);
-                clearError("periodEnd");
-              }}
-            />
-            <FormError message={errors.periodEnd} />
-          </Field>
-
-          <Field data-invalid={!!errors.notes || undefined}>
-            <FieldLabel htmlFor={`${id}-notes`}>Observações</FieldLabel>
-            <Input
-              id={`${id}-notes`}
-              value={notes}
-              maxLength={500}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Escreva as suas observações"
-            />
-            <FormError message={errors.notes} />
-          </Field>
-        </fieldset>
-
-        {referenceDate && (
-          <div className="mt-5 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] border border-neutral-200 bg-neutral-50 px-4 py-3 text-[14px] duration-300 fade-in">
-            <HugeiconsIcon icon={BalanceScaleIcon} size={18} className={balancete ? "text-emerald-600" : "text-amber-600"} />
-            <p className="min-w-0 flex-1 basis-60 text-neutral-600">
-              {balancete ? (
-                <>
-                  <span className="font-medium text-night">Balancete de {formatDate(referenceDate)} já carregado.</span>{" "}
-                  {balancete.awaitingRead ? "À espera de leitura." : balancete.confirmedAt ? "Saldos iniciais confirmados." : "Saldos iniciais por confirmar."}
-                </>
-              ) : (
-                <>
-                  <span className="font-medium text-night">Falta o balancete de {formatDate(referenceDate)}.</span> Basta carregá-lo uma vez por período; os documentos podem seguir já.
-                </>
-              )}
-            </p>
-            {!balancete && (
-              <Button type="button" size="sm" variant="outline" className="h-8" disabled={busy} onClick={() => setBalanceteOpen(true)}>
-                Carregar balancete
-              </Button>
-            )}
-          </div>
+        {picks.length > 0 && !busy && (
+          <p className="mt-4 text-[14px] text-neutral-500">
+            O MIURA identifica se cada documento é de compra ou de venda e propõe o período a partir das datas lidas. Confirma o período na lista de envios.
+          </p>
         )}
 
         {busy && (
@@ -427,15 +310,13 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
               </>
             )}
           </Button>
-          {!busy && (picks.length > 0 || kind || periodStart || notes) && (
+          {!busy && picks.length > 0 && (
             <Button type="button" variant="ghost" size="lg" onClick={reset}>
               Limpar
             </Button>
           )}
         </div>
       </form>
-      {/* Fora do <form>: o envio do diálogo não pode submeter este formulário. */}
-      <BalanceteDialog open={balanceteOpen} periodStart={periodStart} onClose={() => setBalanceteOpen(false)} />
     </Group>
   );
 }

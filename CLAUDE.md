@@ -209,6 +209,14 @@ Métricas: precisão por campo (NIF, total, IVA) num **conjunto de referência**
 - Taxas/vidas úteis de depreciação por defeito (tabelas legais)
 - Lógica específica para facturas de vendas
 
+## 9.1 Decisões do documento de alterações v1.4 (Dezembro 2026)
+- O envio não pede tipo, período nem observações. O tipo sai das subpastas (ou do NIF, no worker: `detectKind`). O período é sugerido pelas datas lidas (`suggestPeriod`) e o contabilista confirma-o na lista de envios.
+- O estado do envio "Em revisão" passa a "Revisão necessária": quem revê é o contabilista.
+- Diários seguem o Primavera: diário (2 dígitos) → tipos de documento (3 dígitos). Os documentos dos diários 41 em diante ainda não são conhecidos: ficam vazios (nada é inventado) até o contabilista os registar.
+- Resultados: Mapas (fornecedores, clientes, receitas, despesas, imobilizados), Demonstrações financeiras (só o balancete processado no MVP) e Exportação.
+- O balancete de entrada **continua** em Configuração (decisão do utilizador). O "Balancete processado" em Resultados soma os saldos iniciais confirmados aos documentos aprovados.
+- Enquadramento fiscal com data de efeito e histórico só de inserção. A validação usa o regime em vigor na data do documento (`regimeAt`).
+
 ## 10. Convenções de código
 - Idioma da UI: **português de Angola** (ex.: "factura", "activo", "actividade"). Código (nomes de variáveis/funções) em inglês; termos de domínio podem ficar em português quando não houver tradução clara (ex.: `balancete`, `diario`).
 - Formato de números: `1 234 567,89 Kz`; datas: `dd/mm/aaaa`.

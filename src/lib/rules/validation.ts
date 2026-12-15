@@ -33,7 +33,8 @@ export type DocumentInput = {
   rate: string | null;
   vat: string | null;
   total: string | null;
-  period: { start: string; end: string };
+  /** Período do envio; `null` quando ainda não há datas para o sugerir */
+  period: { start: string; end: string } | null;
   ivaRegime: "geral" | "transitorio" | "nao_sujeicao";
   entry: EntryLine[];
   accountExists: (code: string) => boolean;
@@ -81,6 +82,7 @@ export function validateDocument(d: DocumentInput): ValidationResult[] {
   else add("F04", "Numeração", "formal", "conforme", `Número ${d.number}.`);
 
   if (!d.date || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) add("F05", "Data de emissão", "formal", "requer_revisao", "Data de emissão em falta ou ilegível.");
+  else if (!d.period) add("F05", "Data de emissão", "formal", "conforme", "Data legível; período do envio ainda por determinar.");
   else if (d.date < d.period.start || d.date > d.period.end)
     add("F05", "Data de emissão", "formal", "requer_revisao", "Data fora do período a processar.");
   else add("F05", "Data de emissão", "formal", "conforme", "Data dentro do período.");

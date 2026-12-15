@@ -79,11 +79,16 @@ As variáveis de ambiente ficam em `.env.local`, que não é versionado. Nunca c
 | `/documentos` | Todos os documentos, com filtros |
 | `/revisao` | Ecrã de revisão: factura original, campos lidos, classificação, validação e histórico |
 | `/contabilidade/plano-contas` | Plano de contas (PGC por defeito, personalizável) |
-| `/contabilidade/diarios` | Diários |
-| `/balancete` | Balancete por período e saldos iniciais |
-| `/mapas/receitas-despesas` | Mapa de receitas e despesas |
-| `/mapas/meios-fixos` | Mapa de meios fixos e depreciação |
+| `/contabilidade/diarios` | Diários e documentos (estrutura do Primavera) |
+| `/contabilidade/enquadramento-fiscal` | Regime do IVA e do Imposto Industrial, com data de efeito e histórico |
+| `/balancete` | Balancete de entrada por período e saldos iniciais |
+| `/mapas/fornecedores`, `/mapas/clientes` | Valores facturados por fornecedor e por cliente |
+| `/mapas/receitas`, `/mapas/despesas` | Mapas de receitas e de despesas |
+| `/mapas/imobilizados` | Mapa de imobilizados e depreciação |
+| `/demonstracoes/balancete` | Balancete processado (saldos iniciais + documentos aprovados) |
 | `/exportacao` | Exportação `.xlsx` |
+
+O mapa de lançamento fica em `/documentos/carregar`, acima da tabela de envios. Os endereços antigos `/mapas/receitas-despesas` e `/mapas/meios-fixos` redireccionam para os novos.
 | `/conta/*` e `/ajuda` | Perfil, gabinete, notificações, definições e ajuda |
 
 ## Estrutura

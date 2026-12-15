@@ -31,11 +31,18 @@ import { cn } from "@/lib/utils";
 
 type Kind = "todos" | "compras" | "vendas";
 
-export function ReceitasDespesas() {
+const KIND_TEXT = {
+  vendas: { title: "Mapa de receitas", file: "receitas", map: "receitas" as const },
+  compras: { title: "Mapa de despesas", file: "despesas", map: "despesas" as const },
+};
+
+/** Mapa de receitas (vendas) ou de despesas (compras); sem `fixedKind` mostra os dois. */
+export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "vendas" }) {
   const { empresa, docs, accounts, journals, ctxFor } = useEmpresaData();
   const { recordExport } = useStore();
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<Kind>("todos");
+  const [kind, setKind] = useState<Kind>(fixedKind ?? "todos");
+  const text = fixedKind ? KIND_TEXT[fixedKind] : { title: "Mapa de receitas e despesas", file: "receitas-despesas", map: "receitas_despesas" as const };
   const [journal, setJournal] = useState("todos");
   const [account, setAccount] = useState("todas");
   const [fiscal, setFiscal] = useState("todas");
@@ -74,8 +81,8 @@ export function ReceitasDespesas() {
 
   const sum = (k: "compras" | "vendas", f: "base" | "vat" | "total") => rows.filter((r) => r.d.kind === k).reduce((acc, r) => acc + (r[f] ?? 0), 0);
   const count = (k: "compras" | "vendas") => rows.filter((r) => r.d.kind === k).length;
-  const filtersActive = query || kind !== "todos" || journal !== "todos" || account !== "todas" || fiscal !== "todas" || onlyApproved;
-  const journalName = (c: string) => journals.find((j) => j.code === c)?.name ?? c;
+  const filtersActive = query || (!fixedKind && kind !== "todos") || journal !== "todos" || account !== "todas" || fiscal !== "todas" || onlyApproved;
+  const journalName = (c: string) => journals.find((j) => j.code === c)?.name ?? "";
   const pending = rows.filter((r) => r.d.review !== "aprovado").length;
 
   async function exportXlsx() {
@@ -100,13 +107,13 @@ export function ReceitasDespesas() {
     const money = (c: number | null) => (c === null ? null : c / 100);
     setBusy(true);
     try {
-      const fileName = `receitas-despesas-${slug(empresa.name)}-${from.slice(0, 7)}.xlsx`;
+      const fileName = `${text.file}-${slug(empresa.name)}-${from.slice(0, 7)}.xlsx`;
       await downloadXlsx({
         fileName,
         sheets: [
           {
-            name: "Receitas e despesas",
-            title: "Mapa de receitas e despesas",
+            name: text.title.replace("Mapa de ", "").replace(/^./, (c) => c.toUpperCase()),
+            title: text.title,
             meta: [
               ["Empresa", `${empresa.name} · NIF ${empresa.nif}`],
               ["Período", `${formatDate(from)} a ${formatDate(to)}`],
@@ -137,7 +144,7 @@ export function ReceitasDespesas() {
           },
         ],
       });
-      recordExport({ empresaId: empresa.id, map: "receitas_despesas", fileName, rows: rows.length, filters: `${formatDate(from)} – ${formatDate(to)}${onlyApproved ? " · aprovados" : ""}` });
+      recordExport({ empresaId: empresa.id, map: text.map, fileName, rows: rows.length, filters: `${formatDate(from)} – ${formatDate(to)}${onlyApproved ? " · aprovados" : ""}` });
       toast.success("Mapa exportado", { description: `${fileName} · ${rows.length} linhas` });
     } catch {
       toast.error("Não foi possível exportar o mapa.");
@@ -149,10 +156,34 @@ export function ReceitasDespesas() {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Receitas (sem IVA)" icon={ArrowUpRight01Icon} value={kzValue(sum("vendas", "base"))} suffix="Kz" hint={`${count("vendas")} facturas de venda`} />
-        <StatCard label="Despesas (sem IVA)" icon={ArrowDownLeft01Icon} value={kzValue(sum("compras", "base"))} suffix="Kz" hint={`${count("compras")} facturas de compra`} delay={60} />
-        <StatCard label="IVA liquidado" icon={Invoice03Icon} value={kzValue(sum("vendas", "vat"))} suffix="Kz" hint="34.5.3 · nas vendas" delay={120} />
-        <StatCard label="IVA suportado" icon={Invoice03Icon} value={kzValue(sum("compras", "vat"))} suffix="Kz" hint="34.5.1 · nas compras" delay={180} />
+        {fixedKind ? (
+          <>
+            <StatCard
+              label={fixedKind === "vendas" ? "Receitas (sem IVA)" : "Despesas (sem IVA)"}
+              icon={fixedKind === "vendas" ? ArrowUpRight01Icon : ArrowDownLeft01Icon}
+              value={kzValue(sum(fixedKind, "base"))}
+              suffix="Kz"
+              hint={`${count(fixedKind)} ${fixedKind === "vendas" ? "facturas de venda" : "facturas de compra"}`}
+            />
+            <StatCard
+              label={fixedKind === "vendas" ? "IVA liquidado" : "IVA suportado"}
+              icon={Invoice03Icon}
+              value={kzValue(sum(fixedKind, "vat"))}
+              suffix="Kz"
+              hint={fixedKind === "vendas" ? "34.5.3 · nas vendas" : "34.5.1 · nas compras"}
+              delay={60}
+            />
+            <StatCard label="Total com IVA" icon={Invoice03Icon} value={kzValue(sum(fixedKind, "total"))} suffix="Kz" hint="valor das facturas" delay={120} />
+            <StatCard label="Por aprovar" icon={Calendar03Icon} value={String(pending)} hint={pending === 1 ? "linha ainda em revisão" : "linhas ainda em revisão"} delay={180} />
+          </>
+        ) : (
+          <>
+            <StatCard label="Receitas (sem IVA)" icon={ArrowUpRight01Icon} value={kzValue(sum("vendas", "base"))} suffix="Kz" hint={`${count("vendas")} facturas de venda`} />
+            <StatCard label="Despesas (sem IVA)" icon={ArrowDownLeft01Icon} value={kzValue(sum("compras", "base"))} suffix="Kz" hint={`${count("compras")} facturas de compra`} delay={60} />
+            <StatCard label="IVA liquidado" icon={Invoice03Icon} value={kzValue(sum("vendas", "vat"))} suffix="Kz" hint="34.5.3 · nas vendas" delay={120} />
+            <StatCard label="IVA suportado" icon={Invoice03Icon} value={kzValue(sum("compras", "vat"))} suffix="Kz" hint="34.5.1 · nas compras" delay={180} />
+          </>
+        )}
       </div>
 
       <div className="intro space-y-3 rounded-[16px] border border-neutral-200 bg-neutral-50 p-3" style={{ "--d": "200ms" } as React.CSSProperties}>
@@ -173,21 +204,23 @@ export function ReceitasDespesas() {
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Select value={kind} onValueChange={(v) => setKind(v as Kind)}>
-            <SelectTrigger aria-label="Tipo de operação" className="h-10 w-52 bg-surface text-[14px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem value="todos">Compras e vendas</SelectItem>
-              <SelectItem value="compras">Só compras</SelectItem>
-              <SelectItem value="vendas">Só vendas</SelectItem>
-            </SelectContent>
-          </Select>
+          {!fixedKind && (
+            <Select value={kind} onValueChange={(v) => setKind(v as Kind)}>
+              <SelectTrigger aria-label="Tipo de operação" className="h-10 w-52 bg-surface text-[14px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="todos">Compras e vendas</SelectItem>
+                <SelectItem value="compras">Só compras</SelectItem>
+                <SelectItem value="vendas">Só vendas</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
           <Select value={journal} onValueChange={setJournal}>
             <SelectTrigger aria-label="Diário" className="h-10 w-44 bg-surface text-[14px]">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper">
+            <SelectContent position="popper" className="max-h-72">
               <SelectItem value="todos">Todos os diários</SelectItem>
               {journals.map((j) => (
                 <SelectItem key={j.code} value={j.code}>
@@ -225,7 +258,7 @@ export function ReceitasDespesas() {
               className="h-10"
               onClick={() => {
                 setQuery("");
-                setKind("todos");
+                setKind(fixedKind ?? "todos");
                 setJournal("todos");
                 setAccount("todas");
                 setFiscal("todas");
@@ -240,7 +273,7 @@ export function ReceitasDespesas() {
       </div>
 
       <Group
-        title="Mapa de receitas e despesas"
+        title={text.title}
         icon={Calendar03Icon}
         count={rows.length}
         description={`${formatDate(from)} a ${formatDate(to)}`}
