@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import type { Subscription } from "@/features/pagamento/plans";
+import { getPlan, planPrice, type Subscription } from "@/features/pagamento/plans";
+import { SEED_BILLING, addPeriod, dayBefore, type BillingState, type PaymentMethod } from "@/features/pagamento/billing";
 import { CURRENT_USER } from "@/features/painel/user";
 
 export type SessionUser = { name: string; email: string; role: string; office: string | null; subscription: Subscription };
@@ -19,7 +20,14 @@ type SessionValue = {
   user: SessionUser;
   mfa: Mfa | null;
   signUp: (u: SessionUser) => void;
-  subscribe: (s: Subscription) => void;
+  /** Primeira subscrição, paga no registo. */
+  subscribe: (s: Subscription, method?: PaymentMethod) => void;
+  billing: BillingState;
+  /** Muda o plano ou o período; o novo valor aplica-se na próxima renovação. */
+  changePlan: (s: Subscription) => void;
+  setPaymentMethod: (m: PaymentMethod) => void;
+  cancelSubscription: () => void;
+  resumeSubscription: () => void;
   enableMfa: (secret: string, recoveryCodes: string[]) => void;
   disableMfa: () => void;
   replaceRecoveryCodes: (codes: string[]) => void;
@@ -47,6 +55,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [mfa, setMfa] = useState<Mfa | null>(null);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [sessionKey, setSessionKey] = useState(0);
+  const [billing, setBilling] = useState<BillingState>(SEED_BILLING);
   const FRESH: Setup = { emailVerified: false, needsEmpresa: true, balancete: "pendente" };
   const done = (x: Setup) => x.emailVerified && !x.needsEmpresa && x.balancete !== "pendente";
   const norm = (c: string) => c.trim().toUpperCase().replace(/\s/g, "");
@@ -59,7 +68,38 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setUser(u);
       setSetup({ emailVerified: false, needsEmpresa: false, balancete: "pendente" });
     },
-    subscribe: (subscription) => setUser((u) => ({ ...u, subscription })),
+    // TODO(pagamentos): tudo isto passa a Server Actions; a subscrição só muda com a confirmação do prestador.
+    subscribe: (subscription, method = { kind: "express", phone: "" }) => {
+      setUser((u) => ({ ...u, subscription }));
+      const today = new Date().toISOString().slice(0, 10);
+      const renewsAt = addPeriod(today, subscription.billing);
+      const amountCents = planPrice(getPlan(subscription.plan), subscription.billing) ?? 0;
+      setBilling({
+        status: "activa",
+        startedAt: today,
+        renewsAt,
+        method,
+        payments: [
+          {
+            id: crypto.randomUUID(),
+            date: today,
+            plan: subscription.plan,
+            billing: subscription.billing,
+            periodStart: today,
+            periodEnd: dayBefore(renewsAt),
+            amountCents,
+            method: method.kind,
+            status: "pago",
+            receipt: `MIURA-${today.slice(0, 4)}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+          },
+        ],
+      });
+    },
+    billing,
+    changePlan: (subscription) => setUser((u) => ({ ...u, subscription })),
+    setPaymentMethod: (method) => setBilling((b) => ({ ...b, method })),
+    cancelSubscription: () => setBilling((b) => ({ ...b, status: "cancelada" })),
+    resumeSubscription: () => setBilling((b) => ({ ...b, status: "activa" })),
     enableMfa: (secret, codes) =>
       setMfa({ secret, recoveryCodes: codes.map((code) => ({ code, usedAt: null })), enabledAt: new Date().toISOString() }),
     disableMfa: () => setMfa(null),

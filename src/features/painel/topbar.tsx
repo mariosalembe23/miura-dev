@@ -74,10 +74,10 @@ export function Topbar({ pendingReview }: { pendingReview: number }) {
   return (
     <header className="@container sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-neutral-200 lg:rounded-t-[16px] bg-surface/90 px-4 backdrop-blur sm:px-8">
       <MobileNav pendingReview={pendingReview} />
-      <nav aria-label="Caminho" className="hidden shrink-0 items-center gap-1 text-[14px] @min-[820px]:flex">
-        <span className="rounded-[8px] bg-neutral-100 px-2.5 py-1 text-neutral-500">{crumb.section}</span>
-        <span className="px-0.5 text-neutral-400">/</span>
-        <span className="rounded-[8px] bg-neutral-100 px-2.5 py-1 font-medium text-night">{crumb.page}</span>
+      <nav aria-label="Caminho" className="hidden shrink-0 items-center gap-2 text-[14px] @min-[820px]:flex">
+        <span className="text-neutral-500">{crumb.section}</span>
+        <span className="text-neutral-300">/</span>
+        <span aria-current="page" className="font-medium text-night">{crumb.page}</span>
       </nav>
       <div className="flex min-w-0 flex-1 justify-center">
         <GlobalSearch />

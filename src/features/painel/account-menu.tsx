@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building03Icon,
+  CreditCardIcon,
   CustomerSupportIcon,
   KeyboardIcon,
   Logout01Icon,
@@ -47,6 +48,7 @@ const LINKS = [
   { href: "/conta/perfil", label: "O meu perfil", icon: UserIcon },
   { href: "/empresas", label: "Empresas", icon: Building03Icon },
   { href: "/conta/gabinete", label: "Gabinete e acessos", icon: UserGroupIcon },
+  { href: "/conta/subscricao", label: "Subscrição e pagamentos", icon: CreditCardIcon },
   { href: "/conta/notificacoes", label: "Preferências de notificações", icon: Notification03Icon },
   { href: "/conta/definicoes", label: "Definições", icon: Settings01Icon },
 ];

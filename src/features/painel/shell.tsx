@@ -30,8 +30,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
       <main className="min-w-0 flex-1 bg-surface lg:rounded-[16px] lg:border lg:border-neutral-200">
         <Topbar pendingReview={pendingReview} />
-        <div className="px-4 pt-8 pb-12 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[1240px]">{children}</div>
+        <div className="px-4 pt-8 pb-12 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1600px]">{children}</div>
         </div>
       </main>
       <ShortcutsDialog />

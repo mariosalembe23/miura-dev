@@ -91,7 +91,8 @@ export function Payment() {
   }
 
   function confirmed() {
-    subscribe({ plan: planId, billing });
+    const parsedPhone = phoneSchema.safeParse(phone);
+    subscribe({ plan: planId, billing }, method === "express" && parsedPhone.success ? { kind: "express", phone: parsedPhone.data } : { kind: "referencia" });
     toast.success("Pagamento confirmado", { description: `Plano ${plan.name} activo. Carregue os primeiros documentos de ${current.name}.` });
     router.replace("/documentos/carregar");
   }

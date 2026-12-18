@@ -72,6 +72,7 @@ export function activeHref(pathname: string): string {
 export const ACCOUNT_PAGES: Record<string, string> = {
   "/conta/perfil": "O meu perfil",
   "/conta/gabinete": "Gabinete e acessos",
+  "/conta/subscricao": "Subscrição e pagamentos",
   "/conta/notificacoes": "Notificações",
   "/conta/definicoes": "Definições",
   "/ajuda": "Ajuda e suporte",
