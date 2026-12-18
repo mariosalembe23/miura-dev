@@ -416,7 +416,7 @@ function Testimonials() {
           header={
             <div>
               <h2 className={H2}>O que dizem os contabilistas</h2>
-              <p className={cn(LEAD, "mt-5 max-w-[520px]")}>A opinião de quem fecha contas todos os meses sobre a ideia do MIURA.</p>
+              <p className={cn(LEAD, "mt-5 max-w-130")}>A opinião de quem fecha contas todos os meses sobre a ideia do MIURA.</p>
             </div>
           }
         >

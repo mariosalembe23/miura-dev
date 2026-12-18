@@ -26,7 +26,7 @@ import type { Asset, AssetState } from "@/features/dados/types";
 import { accumulatedUntil, depreciationSchedule } from "@/lib/rules/depreciation";
 import { TOLERANCE_CENTS } from "@/lib/rules/money";
 import { downloadXlsx, slug } from "@/lib/export/download";
-import { formatDate, formatKz } from "@/lib/format";
+import { formatDate, formatKz, formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Tab = "activos" | "depreciacao" | "sugestoes";
@@ -51,10 +51,10 @@ function AssetSheet({ asset, onClose }: { asset: Asset | null; onClose: () => vo
   const a = asset;
   return (
     <Sheet open={!!a} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full gap-0 overflow-y-auto p-0 sm:max-w-[560px]">
+      <SheetContent className="gap-0 p-0 pt-2">
         {a && (
           <>
-            <SheetHeader className="border-b border-neutral-200 px-5 pt-5 pb-4">
+            <SheetHeader className="border-b border-neutral-200 px-5 pt-3 pb-4">
               <p className="text-[13px] text-neutral-500 tabular-nums">{a.code}</p>
               <SheetTitle className="text-[19px] leading-snug">{a.name}</SheetTitle>
               <SheetDescription>{accountLabel(accounts, a.account)}</SheetDescription>
@@ -63,7 +63,7 @@ function AssetSheet({ asset, onClose }: { asset: Asset | null; onClose: () => vo
               <dl className="grid grid-cols-2 gap-4 text-[14px]">
                 <div>
                   <dt className="text-neutral-500">Data de aquisição</dt>
-                  <dd className="tabular-nums">{formatDate(a.acquisitionDate)}</dd>
+                  <dd className="tabular-nums">{formatDateLong(a.acquisitionDate)}</dd>
                 </div>
                 <div>
                   <dt className="text-neutral-500">Valor de aquisição</dt>
@@ -426,7 +426,7 @@ export function MeiosFixos() {
           </Group>
 
           {recon && (
-            <Group title="Conciliação com o balancete" icon={BalanceScaleIcon} description={`saldos a ${formatDate(recon.date)}`} delay={80}>
+            <Group title="Conciliação com o balancete" icon={BalanceScaleIcon} description={`saldos a ${formatDateLong(recon.date)}`} delay={80}>
               <div className="grid divide-y divide-neutral-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
                 {[
                   { label: "Imobilizações (classe 11)", bal: recon.costBal, map: recon.costMap },

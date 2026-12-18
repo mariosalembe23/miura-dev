@@ -17,7 +17,7 @@ import {
   UndoIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import { SearchField, UnderlineTabs, type TabItem } from "@/components/kit";
+import { SearchField, UnderlineTabs, td, th, tr, type TabItem } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -49,48 +49,60 @@ function Queue({
   const query = q.trim().toLowerCase();
   const list = docs.filter((d) => !query || [d.fields.number.value, d.fields.issuerName.value, d.fields.issuerNif.value].join(" ").toLowerCase().includes(query));
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col">
       <div className="px-4 pb-3">
         <SearchField value={q} onChange={setQ} placeholder="Número, nome ou NIF…" className="sm:w-full" />
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto border-t border-neutral-200">
-        {list.map((d) => {
-          const st = statusOf(d);
-          const on = d.id === currentId;
-          return (
-            <li key={d.id}>
-              <button
-                type="button"
-                onClick={() => onPick(d.id)}
-                className={cn(
-                  "flex w-full cursor-pointer items-start gap-3 border-b border-neutral-100 px-4 py-3 text-left transition-colors",
-                  on ? "bg-brand-50/70" : "hover:bg-neutral-50",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-1.5 size-2 shrink-0 rounded-full",
-                    st === "conforme" ? "bg-emerald-500" : st === "requer_revisao" ? "bg-amber-500" : "bg-red-500",
-                  )}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[14px] font-medium">{d.fields.issuerName.value ?? "Sem nome"}</span>
-                    <span className="shrink-0 text-[13px] text-neutral-600 tabular-nums">{d.fields.total.value ?? "—"}</span>
-                  </span>
-                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[13px] text-neutral-500">
-                    <span className="truncate">
-                      {d.fields.number.value ?? "Sem número"} · {d.kind === "compras" ? "Compra" : "Venda"}
-                    </span>
-                    <span className="shrink-0">{d.review === "aprovado" ? "Aprovado" : d.review === "revisto" ? "Revisto" : ""}</span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-        {list.length === 0 && <li className="px-4 py-10 text-center text-[14px] text-neutral-500">Nenhum documento.</li>}
-      </ul>
+      <div className="overflow-x-auto border-t border-neutral-200">
+        <table className="w-full min-w-[720px] border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" className={th}>Documento</th>
+              <th scope="col" className={th}>Validação</th>
+              <th scope="col" className={th}>Revisão</th>
+              <th scope="col" className={th}>Fornecedor / cliente</th>
+              <th scope="col" className={cn(th, "text-right")}>Total (Kz)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((d) => {
+              const on = d.id === currentId;
+              return (
+                <tr
+                  key={d.id}
+                  aria-current={on || undefined}
+                  onClick={() => onPick(d.id)}
+                  className={cn(tr, "cursor-pointer", on && "bg-brand-50/70 hover:bg-brand-50")}
+                >
+                  <td className={td}>
+                    <button type="button" onClick={() => onPick(d.id)} className="cursor-pointer text-left font-medium outline-none focus-visible:underline">
+                      {d.fields.number.value ?? "Sem número"}
+                    </button>
+                    <span className="ml-2 text-[13px] text-neutral-500">{d.kind === "compras" ? "Compra" : "Venda"}</span>
+                  </td>
+                  <td className={td}>
+                    <ValidationPill status={statusOf(d)} bare />
+                  </td>
+                  <td className={td}>
+                    <ReviewPill state={d.review} bare />
+                  </td>
+                  <td className={cn(td, "max-w-[220px] truncate")} title={d.fields.issuerName.value ?? ""}>
+                    {d.fields.issuerName.value ?? <span className="text-amber-700">Sem nome</span>}
+                  </td>
+                  <td className={cn(td, "text-right tabular-nums")}>{d.fields.total.value ?? "—"}</td>
+                </tr>
+              );
+            })}
+            {list.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-[14px] text-neutral-500">
+                  Nenhum documento.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -162,7 +174,7 @@ export function ReviewWorkspace() {
 
   const queuePanel = (
     <>
-      <div className="flex items-center gap-1 px-4 pb-3">
+      <div className="flex items-center justify-center gap-1 px-4 pt-3 pb-3">
         {(["por_rever", "todos"] as const).map((v) => (
           <button
             key={v}
@@ -191,8 +203,8 @@ export function ReviewWorkspace() {
               <HugeiconsIcon icon={LeftToRightListBulletIcon} size={16} />
               Fila
             </Button>
-            <SheetContent side="left" className="flex w-[380px] flex-col gap-0 p-0 sm:max-w-[380px]">
-              <SheetHeader className="px-4 pt-5 pb-3">
+            <SheetContent className="gap-0 p-0 pt-2">
+              <SheetHeader className="border-b border-neutral-200 px-5 pt-3 pb-4">
                 <SheetTitle className="text-[17px]">Fila de revisão</SheetTitle>
                 <SheetDescription>{empresa.name}</SheetDescription>
               </SheetHeader>

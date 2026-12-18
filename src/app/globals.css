@@ -393,3 +393,26 @@ html:has([data-site]) {
 .scroll-quiet:hover::-webkit-scrollbar-thumb {
   background: color-mix(in oklab, currentColor 18%, transparent);
 }
+
+/* Barras de deslocamento finas e suaves em todo o painel (tabelas incluídas) */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, currentColor 22%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 22%, transparent) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, currentColor 38%, transparent);
+  }
+}

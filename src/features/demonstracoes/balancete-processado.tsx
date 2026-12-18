@@ -12,7 +12,7 @@ import { docDate, entryFor } from "@/features/dados/derive";
 import { compareAccounts } from "@/features/dados/plano-pgc";
 import { downloadXlsx, slug } from "@/lib/export/download";
 import { trialBalance, trialBalanceTotals } from "@/lib/rules/trial-balance";
-import { formatDate, formatKz } from "@/lib/format";
+import { formatDate, formatKz, formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const money = (c: number) => (c ? formatKz(c).replace(/ Kz$/, "") : "");
@@ -83,7 +83,7 @@ export function BalanceteProcessado() {
         <div className="flex gap-3 rounded-[12px] border border-amber-200 bg-amber-50 p-4 text-[14px] text-amber-900">
           <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0 text-amber-600" />
           <p>
-            {unconfirmed ? `O balancete de ${formatDate(unconfirmed.referenceDate)} ainda não foi confirmado` : "Ainda não há balancete confirmado"}, por isso este balancete
+            {unconfirmed ? `O balancete de ${formatDateLong(unconfirmed.referenceDate)} ainda não foi confirmado` : "Ainda não há balancete confirmado"}, por isso este balancete
             mostra só os movimentos, sem saldos iniciais.{" "}
             <Link href="/balancete" className="font-medium underline underline-offset-4">
               {unconfirmed ? "Confirmar saldos iniciais" : "Carregar o balancete"}
@@ -96,7 +96,7 @@ export function BalanceteProcessado() {
         title="Balancete processado"
         icon={Analytics01Icon}
         count={lines.length}
-        description={opening ? `saldos de ${formatDate(opening.referenceDate)} + ${approved.length} documentos aprovados` : `${approved.length} documentos aprovados`}
+        description={opening ? `saldos de ${formatDateLong(opening.referenceDate)} + ${approved.length} documentos aprovados` : `${approved.length} documentos aprovados`}
         action={
           <Button onClick={exportXlsx} disabled={busy || lines.length === 0}>
             <HugeiconsIcon icon={busy ? Loading03Icon : Xls02Icon} size={17} className={cn(busy && "animate-spin")} />

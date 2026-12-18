@@ -25,7 +25,7 @@ function MobileNav({ pendingReview }: { pendingReview: number }) {
           <HugeiconsIcon icon={Menu01Icon} size={20} />
         </button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-[300px] bg-app p-3 sm:max-w-[300px]">
+      <SheetContent className="gap-0 bg-app px-3 pb-3">
         <SheetTitle className="sr-only">Navegação</SheetTitle>
         <SheetDescription className="sr-only">Páginas do MIURA</SheetDescription>
         <SidebarBody pendingReview={pendingReview} onNavigate={() => setOpen(false)} />

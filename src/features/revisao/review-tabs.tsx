@@ -16,8 +16,8 @@ import {
   Package01Icon,
   PlusSignIcon,
   TextIcon,
-  ArrowRight01Icon,
 } from "@hugeicons/core-free-icons";
+import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,11 +26,11 @@ import { useStore } from "@/features/dados/store";
 import { CONFIDENCE_LOW, FIELD_LABEL, accountLabel, docAmounts, entryFor, partyLabel } from "@/features/dados/derive";
 import { PGC_DEFAULT, effectiveJournalDoc, parentCode } from "@/features/dados/plano-pgc";
 import type { Account, Doc, FieldKey, HistoryEntry, Journal } from "@/features/dados/types";
-import { ConfidenceChip, VALIDATION_STYLE, formatDateTime } from "@/features/dados/ui";
+import { ConfidenceChip, VALIDATION_STYLE } from "@/features/dados/ui";
 import { totals } from "@/lib/rules/entries";
 import { ivaFromBase, parseRate } from "@/lib/rules/money";
 import type { ValidationResult, ValidationType } from "@/lib/rules/validation";
-import { formatKz } from "@/lib/format";
+import { formatKz, formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
@@ -522,41 +522,97 @@ export function ValidationTab({ results }: { results: ValidationResult[] }) {
 /* Histórico                                                           */
 /* ------------------------------------------------------------------ */
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+
+/** Frase da acção: as mudanças de estado lêem-se como acções, o resto como "alterou". */
+function actionOf(h: HistoryEntry): string {
+  if (h.field === "Estado de revisão") {
+    if (h.after === "Aprovado") return "aprovou o documento";
+    if (h.after === "Revisto") return "marcou o documento como revisto";
+    if (h.after === "Pendente") return "voltou a pôr o documento como pendente";
+  }
+  return `alterou ${h.field.charAt(0).toLowerCase()}${h.field.slice(1)}`;
+}
+
+type TimelineItem = { id: string; at: string; who: string; miura: boolean; action: string; before?: string | null; after?: string | null; showChange: boolean };
+
 export function HistoryTab({ entries, readAt }: { entries: HistoryEntry[]; readAt: string }) {
-  const all = [...entries].reverse();
+  const items: TimelineItem[] = [
+    ...entries.map((h) => ({
+      id: h.id,
+      at: h.at,
+      who: h.user,
+      miura: false,
+      action: actionOf(h),
+      before: h.before,
+      after: h.after,
+      showChange: true,
+    })),
+    { id: "leitura", at: readAt, who: "MIURA", miura: true, action: "leu, validou e classificou o documento", showChange: false },
+  ].sort((x, y) => y.at.localeCompare(x.at));
+
+  const days: { day: string; items: TimelineItem[] }[] = [];
+  for (const it of items) {
+    const day = it.at.slice(0, 10);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.items.push(it);
+    else days.push({ day, items: [it] });
+  }
+
   return (
-    <div className="p-4">
-      <ol className="relative space-y-0">
-        {all.map((h) => (
-          <li key={h.id} className="relative flex gap-3 pb-5 last:pb-0">
-            <span className="absolute top-6 bottom-0 left-[13px] w-px bg-neutral-200" aria-hidden="true" />
-            <span className="relative z-10 grid size-[27px] shrink-0 place-items-center rounded-full border border-neutral-200 bg-surface text-[11px] font-semibold text-brand-700">
-              CD
-            </span>
-            <div className="min-w-0 flex-1 text-[14px]">
-              <p>
-                <span className="font-medium">{h.user}</span> <span className="text-neutral-500">alterou</span> <span className="font-medium">{h.field}</span>
-              </p>
-              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[13px]">
-                <span className="rounded-[6px] bg-neutral-100 px-1.5 py-0.5 text-neutral-500 line-through decoration-neutral-300">{h.before ?? "vazio"}</span>
-                <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="shrink-0 text-neutral-400" />
-                <span className="rounded-[6px] bg-brand-50 px-1.5 py-0.5 text-brand-800">{h.after ?? "vazio"}</span>
-              </p>
-              <p className="mt-1 text-[12px] text-neutral-400">{formatDateTime(h.at)}</p>
-            </div>
-          </li>
-        ))}
-        <li className="relative flex gap-3">
-          <span className="relative z-10 grid size-[27px] shrink-0 place-items-center rounded-full bg-night text-[10px] font-semibold text-surface">IA</span>
-          <div className="text-[14px]">
-            <p>
-              <span className="font-medium">MIURA</span> <span className="text-neutral-500">leu, validou e classificou o documento</span>
-            </p>
-            <p className="mt-1 text-[12px] text-neutral-400">{formatDateTime(readAt)}</p>
-          </div>
-        </li>
-      </ol>
-      <p className="mt-6 rounded-[10px] bg-neutral-50 px-3 py-2 text-[13px] text-neutral-500">O histórico é só de registo: nenhuma alteração é apagada.</p>
+    <div className="space-y-5 p-4">
+      <p className="text-[14px] text-neutral-500">
+        {entries.length === 0
+          ? "Ainda sem alterações manuais."
+          : `${entries.length} ${entries.length === 1 ? "alteração manual" : "alterações manuais"} · a mais recente primeiro`}
+      </p>
+
+      {days.map((g) => (
+        <section key={g.day}>
+          <h4 className="mb-2 text-[13px] font-medium text-neutral-500 tabular-nums">{formatDateLong(g.day)}</h4>
+          <ol className="overflow-hidden rounded-[12px] border border-neutral-200">
+            {g.items.map((it) => (
+              <li key={it.id} className="flex gap-3 border-t border-neutral-200 bg-surface p-3.5 first:border-t-0">
+                {it.miura ? (
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-night text-surface" aria-hidden="true">
+                    <LogoMark className="h-3.5" />
+                  </span>
+                ) : (
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-brand-50 text-[12px] font-semibold text-brand-700" aria-hidden="true">
+                    {initials(it.who)}
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-[14px]">
+                      <span className="font-medium">{it.who}</span> <span className="text-neutral-600">{it.action}</span>
+                    </p>
+                    <time dateTime={it.at} className="shrink-0 text-[13px] text-neutral-500 tabular-nums">
+                      {it.at.slice(11, 16)}
+                    </time>
+                  </div>
+                  {it.showChange && (
+                    <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-[8px] bg-neutral-50 px-3 py-2.5 text-[13px]">
+                      <dt className="text-neutral-500">Antes</dt>
+                      <dd className="text-neutral-600">{it.before ?? <span className="text-neutral-400">vazio</span>}</dd>
+                      <dt className="text-neutral-500">Depois</dt>
+                      <dd className="font-medium text-night">{it.after ?? <span className="font-normal text-neutral-400">vazio</span>}</dd>
+                    </dl>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+
+      <p className="text-[13px] text-neutral-500">O histórico é só de registo: nenhuma alteração é apagada.</p>
     </div>
   );
 }

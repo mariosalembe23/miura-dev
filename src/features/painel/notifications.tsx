@@ -63,15 +63,13 @@ export function Notifications() {
         </button>
       </SheetTrigger>
 
-      <SheetContent side="right" showCloseButton={false} className="gap-0 bg-surface p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]">
+      <SheetContent side="right" showCloseButton={false} className="gap-0 p-0">
         {/* Cabeçalho */}
         <div className="border-b border-neutral-200 px-6 pt-6 pb-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <SheetTitle className="text-[22px] leading-tight font-semibold">Notificações</SheetTitle>
-              <SheetDescription className="mt-1 text-[14px] text-neutral-500">
-                {unread.size ? `${unread.size} por ler` : "Está em dia"}
-              </SheetDescription>
+              <SheetDescription className="mt-1 text-[14px] text-neutral-500">{unread.size ? `${unread.size} por ler` : "Está em dia"}</SheetDescription>
             </div>
             <SheetClose
               aria-label="Fechar"
@@ -113,7 +111,7 @@ export function Notifications() {
         </div>
 
         {/* Lista agrupada por dia */}
-        <div className="flex-1 overflow-y-auto pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-6">
           {visible.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-8 text-center">
               <span className="grid size-14 place-items-center rounded-[10px] bg-neutral-100">

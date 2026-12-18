@@ -13,7 +13,7 @@ import { accountLabel, docAmounts, docDate, validationFor } from "@/features/dad
 import type { Doc } from "@/features/dados/types";
 import { downloadXlsx, slug } from "@/lib/export/download";
 import { overallStatus } from "@/lib/rules/validation";
-import { formatDate, formatKz } from "@/lib/format";
+import { formatDate, formatKz, formatDateLong } from "@/lib/format";
 
 const money = (c: number) => formatKz(c).replace(/ Kz$/, "");
 import { cn } from "@/lib/utils";
@@ -155,7 +155,7 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
         title={t.title}
         icon={t.icon}
         count={rows.length}
-        description={`${formatDate(from)} a ${formatDate(to)}`}
+        description={`${formatDateLong(from)} a ${formatDateLong(to)}`}
         delay={260}
         action={
           <Button onClick={exportXlsx} disabled={busy || rows.length === 0}>

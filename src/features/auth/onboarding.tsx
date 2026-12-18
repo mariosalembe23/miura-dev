@@ -16,7 +16,7 @@ import { II_REGIME_LABEL, IVA_REGIME_LABEL } from "@/features/empresas/data";
 import { useEmpresa } from "@/features/empresas/empresa-context";
 import { empresaSchema } from "@/features/empresas/schema";
 import { suggestSubscription } from "@/features/pagamento/plans";
-import { formatDate } from "@/lib/format";
+import { formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AUTH_FIELD, AUTH_TITLE, AuthShell, LAST_PITCH } from "./auth-shell";
 import { OptionCard } from "./option-card";
@@ -366,7 +366,7 @@ export function Onboarding() {
                   rows={[
                     ["Firma", company.name],
                     ["NIF", company.nif],
-                    ["Início", company.startDate ? formatDate(company.startDate) : ""],
+                    ["Início", company.startDate ? formatDateLong(company.startDate) : ""],
                     ["Ramo", company.activity],
                     ["IVA", IVA_REGIME_LABEL[fiscal.ivaRegime as keyof typeof IVA_REGIME_LABEL]],
                     ["Imp. Industrial", II_REGIME_LABEL[fiscal.iiRegime as keyof typeof II_REGIME_LABEL]],

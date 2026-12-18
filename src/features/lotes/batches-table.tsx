@@ -269,7 +269,7 @@ export function BatchesTable({
                       <td className={cn(td, "text-right tabular-nums")}>{b.documentCount}</td>
                       <td className={cn(td, "text-neutral-600 tabular-nums")}>{formatDate(b.submittedAt)}</td>
                       <td className={td}>
-                        <StatusPill tone={s.tone} icon={s.icon} spin={s.spin}>
+                        <StatusPill tone={s.tone}>
                           {statusText(b)}
                         </StatusPill>
                       </td>

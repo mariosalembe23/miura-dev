@@ -14,7 +14,7 @@ import { useEmpresaData, useStore } from "@/features/dados/store";
 import { formatDateTime } from "@/features/dados/ui";
 import { II_REGIME_LABEL, IVA_REGIME_LABEL, type IiRegime, type IvaRegime } from "@/features/empresas/data";
 import { regimeAt } from "@/lib/rules/regime";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateLong } from "@/lib/format";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
 
@@ -39,11 +39,11 @@ export function EnquadramentoFiscal() {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return setError("Indique a data a partir da qual o novo enquadramento se aplica.");
-    if (from < empresa.startDate) return setError(`A data não pode ser anterior ao início de actividade (${formatDate(empresa.startDate)}).`);
+    if (from < empresa.startDate) return setError(`A data não pode ser anterior ao início de actividade (${formatDateLong(empresa.startDate)}).`);
     const previous = regimeAt(regimes, from);
-    if (previous && previous.ivaRegime === iva && previous.iiRegime === ii) return setError(`Em ${formatDate(from)} a empresa já tem este enquadramento.`);
+    if (previous && previous.ivaRegime === iva && previous.iiRegime === ii) return setError(`Em ${formatDateLong(from)} a empresa já tem este enquadramento.`);
     addRegimeChange({ empresaId: empresa.id, ivaRegime: iva, iiRegime: ii, from, note: note.trim() });
-    toast.success("Enquadramento fiscal registado", { description: `A partir de ${formatDate(from)}` });
+    toast.success("Enquadramento fiscal registado", { description: `A partir de ${formatDateLong(from)}` });
     setFrom("");
     setNote("");
     setError(null);
@@ -60,7 +60,7 @@ export function EnquadramentoFiscal() {
             <div className="rounded-[12px] border border-neutral-200 bg-surface p-4">
               <p className="text-[14px] text-neutral-500">{c.label}</p>
               <p className="mt-2 text-[22px] font-medium">{c.value}</p>
-              <p className="mt-1.5 text-[13px] text-neutral-500">{inForce ? `Em vigor desde ${formatDate(inForce.from)}` : "Sem enquadramento registado"}</p>
+              <p className="mt-1.5 text-[13px] text-neutral-500">{inForce ? `Em vigor desde ${formatDateLong(inForce.from)}` : "Sem enquadramento registado"}</p>
             </div>
           </div>
         ))}

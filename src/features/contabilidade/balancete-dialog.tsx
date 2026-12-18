@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useEmpresaData, useStore } from "@/features/dados/store";
 import { BALANCETE_EXTENSIONS, extensionOf } from "@/features/lotes/folder";
-import { formatDate, previousDay } from "@/lib/format";
+import { formatDate, previousDay, formatDateLong } from "@/lib/format";
 
 type Props = {
   open: boolean;
@@ -62,7 +62,7 @@ function BalanceteForm({ periodStart, onClose, onSaved }: Omit<Props, "open">) {
     if (!file) setFileError("Escolha o ficheiro do balancete");
     if (!referenceDate || !file) return;
     saveBalancete(empresa.id, referenceDate, file.name);
-    toast.success(existing ? "Balancete substituído" : "Balancete carregado", { description: `Saldos a ${formatDate(referenceDate)}, à espera de leitura.` });
+    toast.success(existing ? "Balancete substituído" : "Balancete carregado", { description: `Saldos a ${formatDateLong(referenceDate)}, à espera de leitura.` });
     onSaved?.(referenceDate);
     onClose();
   }

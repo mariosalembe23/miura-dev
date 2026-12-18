@@ -13,10 +13,10 @@ import {
 import { Group, StatCard } from "@/components/kit";
 import { useEmpresaData, useStore } from "@/features/dados/store";
 import { validationFor } from "@/features/dados/derive";
-import { formatDateTime } from "@/features/dados/ui";
 import { ProcessingTable } from "@/features/lotes/processing-table";
 import { overallStatus } from "@/lib/rules/validation";
 import { cn } from "@/lib/utils";
+import { formatDateTimeLong } from "@/lib/format";
 
 export function Overview() {
   const { empresa, docs, batches, ctxFor } = useEmpresaData();
@@ -101,7 +101,7 @@ export function Overview() {
                     <span className="truncate">{h.after}</span>
                   </p>
                   <p className="mt-0.5 text-[13px] text-neutral-400">
-                    {h.user} · {formatDateTime(h.at)}
+                    {h.user} · {formatDateTimeLong(h.at)}
                   </p>
                 </li>
               ))}

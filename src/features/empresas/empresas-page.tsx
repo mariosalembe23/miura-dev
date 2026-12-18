@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useStore } from "@/features/dados/store";
-import { formatDate } from "@/lib/format";
+import { formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useEmpresa } from "./empresa-context";
 import { II_REGIME_LABEL, IVA_REGIME_LABEL, type Empresa, type IiRegime, type IvaRegime } from "./data";
@@ -61,13 +61,13 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 p-0 sm:max-w-[560px]">
-        <form onSubmit={submit} className="flex h-full flex-col" noValidate>
-          <SheetHeader className="border-b border-neutral-200 px-5 pt-5 pb-4">
+      <SheetContent className="gap-0 p-0 pt-2">
+        <form onSubmit={submit} className="flex flex-col" noValidate>
+          <SheetHeader className="border-b border-neutral-200 px-5 pt-3 pb-4">
             <SheetTitle className="text-[19px]">Registar empresa</SheetTitle>
             <SheetDescription>Dados da certidão comercial, do NIF e do enquadramento fiscal.</SheetDescription>
           </SheetHeader>
-          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="space-y-4 p-5">
             <Field data-invalid={!!errors.name || undefined}>
               <FieldLabel htmlFor="e-name">Firma / denominação social</FieldLabel>
               <Input id="e-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Kianda Comércio, Lda" aria-invalid={!!errors.name} />
@@ -138,7 +138,7 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
               O plano de contas e os diários partem da configuração padrão PGC e podem ser personalizados depois para corresponder ao Primavera.
             </p>
           </div>
-          <SheetFooter className="flex-row justify-end gap-2 border-t border-neutral-200 px-5 py-4">
+          <SheetFooter className="sticky bottom-0 flex-row justify-end gap-2 border-t border-neutral-200 bg-surface px-5 py-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
@@ -161,19 +161,19 @@ function ProfileSheet({ empresa, onClose }: { empresa: Empresa | null; onClose: 
         ["Regime do IVA", IVA_REGIME_LABEL[e.ivaRegime], Tag01Icon],
         ["Imposto Industrial", II_REGIME_LABEL[e.iiRegime], Tag01Icon],
         ["Endereço", e.address, Location01Icon],
-        ["Início de actividade", formatDate(e.startDate), Calendar03Icon],
+        ["Início de actividade", formatDateLong(e.startDate), Calendar03Icon],
       ]
     : [];
   return (
     <Sheet open={!!e} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full gap-0 p-0 sm:max-w-[520px]">
+      <SheetContent className="gap-0 p-0 pt-2">
         {e && (
           <>
-            <SheetHeader className="border-b border-neutral-200 px-5 pt-5 pb-4">
+            <SheetHeader className="border-b border-neutral-200 px-5 pt-3 pb-4">
               <SheetTitle className="text-[19px]">{e.name}</SheetTitle>
               <SheetDescription>Perfil contabilístico e fiscal</SheetDescription>
             </SheetHeader>
-            <dl className="flex-1 divide-y divide-neutral-100 overflow-y-auto px-5">
+            <dl className="divide-y divide-neutral-100 px-5">
               {rows.map(([k, val, icon]) => (
                 <div key={k} className="flex gap-3 py-3.5">
                   <HugeiconsIcon icon={icon} size={17} className="mt-0.5 shrink-0 text-neutral-400" />
@@ -184,7 +184,7 @@ function ProfileSheet({ empresa, onClose }: { empresa: Empresa | null; onClose: 
                 </div>
               ))}
             </dl>
-            <SheetFooter className="border-t border-neutral-200 px-5 py-4">
+            <SheetFooter className="sticky bottom-0 border-t border-neutral-200 bg-surface px-5 py-4">
               {current.id === e.id ? (
                 <p className="flex items-center gap-2 text-[14px] text-emerald-700">
                   <HugeiconsIcon icon={CheckmarkSquare02Icon} size={16} /> Empresa em que está a trabalhar

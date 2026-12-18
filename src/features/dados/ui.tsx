@@ -28,19 +28,20 @@ export const REVIEW_STYLE: Record<ReviewState, { tone: Tone; icon: typeof Alert0
   aprovado: { tone: "green", icon: TickDouble02Icon },
 };
 
-export function ValidationPill({ status }: { status: ValidationStatus }) {
+/** `bare`: sem ícone (nas tabelas). */
+export function ValidationPill({ status, bare }: { status: ValidationStatus; bare?: boolean }) {
   const s = VALIDATION_STYLE[status];
   return (
-    <StatusPill tone={s.tone} icon={s.icon}>
+    <StatusPill tone={s.tone} icon={bare ? undefined : s.icon}>
       {VALIDATION_LABEL[status]}
     </StatusPill>
   );
 }
 
-export function ReviewPill({ state }: { state: ReviewState }) {
+export function ReviewPill({ state, bare }: { state: ReviewState; bare?: boolean }) {
   const s = REVIEW_STYLE[state];
   return (
-    <StatusPill tone={s.tone} icon={s.icon}>
+    <StatusPill tone={s.tone} icon={bare ? undefined : s.icon}>
       {REVIEW_LABEL[state]}
     </StatusPill>
   );

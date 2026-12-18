@@ -22,7 +22,7 @@ import { IVA_REGIME_LABEL, II_REGIME_LABEL } from "@/features/empresas/data";
 import { suggestPeriod, type Period, type PeriodSuggestion } from "@/lib/rules/period";
 import { regimeAt } from "@/lib/rules/regime";
 import { FIELD_LABEL } from "./derive";
-import { formatDate } from "@/lib/format";
+import { formatDateLong } from "@/lib/format";
 import { parseKz } from "@/lib/rules/money";
 import { parseDatePt } from "@/lib/rules/normalize";
 
@@ -295,8 +295,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         entity: "envio",
         entityId: batchId,
         field: `Período do envio ${batch.code}`,
-        before: batch.periodStart && batch.periodEnd ? `${formatDate(batch.periodStart)} – ${formatDate(batch.periodEnd)}` : "Sugerido",
-        after: `${formatDate(period.start)} – ${formatDate(period.end)}`,
+        before: batch.periodStart && batch.periodEnd ? `${formatDateLong(batch.periodStart)} – ${formatDateLong(batch.periodEnd)}` : "Sugerido",
+        after: `${formatDateLong(period.start)} – ${formatDateLong(period.end)}`,
       });
     },
 
@@ -312,7 +312,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const before = regimeAt(empresaChanges.slice(0, -1), change.from);
       setRegimes((prev) => [...prev, ...initial, entry]);
       const show = (r: Pick<RegimeChange, "ivaRegime" | "iiRegime"> | null) => (r ? `IVA: ${IVA_REGIME_LABEL[r.ivaRegime]} · II: ${II_REGIME_LABEL[r.iiRegime]}` : null);
-      log({ entity: "empresa", entityId: change.empresaId, field: `Enquadramento fiscal a partir de ${formatDate(change.from)}`, before: show(before), after: show(entry) });
+      log({ entity: "empresa", entityId: change.empresaId, field: `Enquadramento fiscal a partir de ${formatDateLong(change.from)}`, before: show(before), after: show(entry) });
       // O perfil mostra o regime em vigor hoje.
       const today = regimeAt(empresaChanges, nowIso().slice(0, 10));
       if (today && empresa && (empresa.ivaRegime !== today.ivaRegime || empresa.iiRegime !== today.iiRegime)) {
@@ -325,20 +325,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // TODO(Supabase): guardar o ficheiro no Storage e pô-lo na fila de leitura.
       const saved: BalanceteState = { empresaId, referenceDate, fileName, lines: [], acknowledged: [], awaitingRead: true };
       setBalancetes((prev) => [...prev.filter((b) => !(b.empresaId === empresaId && b.referenceDate === referenceDate)), saved]);
-      log({ entity: "balancete", entityId: empresaId, field: `Balancete de ${formatDate(referenceDate)}`, before: previous?.fileName ?? null, after: fileName });
+      log({ entity: "balancete", entityId: empresaId, field: `Balancete de ${formatDateLong(referenceDate)}`, before: previous?.fileName ?? null, after: fileName });
       if (previous?.confirmedAt) {
-        log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDate(referenceDate)}`, before: "Confirmados", after: "Por confirmar" });
+        log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDateLong(referenceDate)}`, before: "Confirmados", after: "Por confirmar" });
       }
     },
 
     ackBalanceteIssue(empresaId, referenceDate, key) {
       setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, acknowledged: [...new Set([...b.acknowledged, key])] } : b)));
-      log({ entity: "balancete", entityId: empresaId, field: `Anomalia analisada no balancete de ${formatDate(referenceDate)}`, before: null, after: key });
+      log({ entity: "balancete", entityId: empresaId, field: `Anomalia analisada no balancete de ${formatDateLong(referenceDate)}`, before: null, after: key });
     },
 
     confirmBalancete(empresaId, referenceDate) {
       setBalancetes((prev) => prev.map((b) => (b.empresaId === empresaId && b.referenceDate === referenceDate ? { ...b, confirmedBy: user.name, confirmedAt: nowIso() } : b)));
-      log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDate(referenceDate)}`, before: "Por confirmar", after: "Confirmados" });
+      log({ entity: "balancete", entityId: empresaId, field: `Saldos iniciais de ${formatDateLong(referenceDate)}`, before: "Por confirmar", after: "Confirmados" });
     },
 
     recordExport(r) {

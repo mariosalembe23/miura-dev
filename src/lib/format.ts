@@ -25,6 +25,22 @@ export function formatDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+const MONTHS_SHORT = ["Jan.", "Fev.", "Mar.", "Abr.", "Mai.", "Jun.", "Jul.", "Ago.", "Set.", "Out.", "Nov.", "Dez."];
+
+/** Data por extenso curto, para texto fora das tabelas: "20 de Out. 2026". Nas tabelas usa-se formatDate (dd/mm/aaaa). */
+export function formatDateLong(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  const [, y, m, d] = match;
+  return `${Number(d)} de ${MONTHS_SHORT[Number(m) - 1]} ${y}`;
+}
+
+/** Data e hora fora das tabelas: "20 de Out. 2026 às 09:16". */
+export function formatDateTimeLong(iso: string): string {
+  const time = /T(\d{2}):(\d{2})/.exec(iso);
+  return time ? `${formatDateLong(iso)} às ${time[1]}:${time[2]}` : formatDateLong(iso);
+}
+
 /** Devolve a data ISO do dia anterior (para a data de referência do balancete). */
 export function previousDay(iso: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);

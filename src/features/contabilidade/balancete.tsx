@@ -20,9 +20,8 @@ import { Group, StatCard, kzValue, td, th, tr } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmpresaData, useStore } from "@/features/dados/store";
-import { formatDateTime } from "@/features/dados/ui";
 import { validateBalancete, type AccountNature } from "@/lib/rules/balancete";
-import { formatDate, formatKz, nextDay } from "@/lib/format";
+import { formatKz, nextDay, formatDateLong, formatDateTimeLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BalanceteState } from "@/features/dados/types";
 import { BalanceteDialog } from "./balancete-dialog";
@@ -46,7 +45,7 @@ export function Balancete() {
               <SelectContent position="popper">
                 {balancetes.map((b) => (
                   <SelectItem key={b.referenceDate} value={b.referenceDate}>
-                    Período a partir de {formatDate(nextDay(b.referenceDate))}
+                    Período a partir de {formatDateLong(nextDay(b.referenceDate))}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -96,7 +95,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium">{balancete.fileName}</p>
             <p className="text-[14px] text-neutral-500">
-              Saldos a {formatDate(balancete.referenceDate)} · {balancete.awaitingRead ? "à espera de leitura" : `${balancete.lines.length} contas`}
+              Saldos a {formatDateLong(balancete.referenceDate)} · {balancete.awaitingRead ? "à espera de leitura" : `${balancete.lines.length} contas`}
             </p>
           </div>
         </div>
@@ -109,7 +108,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
             disabled={!canConfirm}
             onClick={() => {
               confirmBalancete(empresa.id, balancete.referenceDate);
-              toast.success("Saldos iniciais confirmados", { description: `Período a partir de ${formatDate(start)}.` });
+              toast.success("Saldos iniciais confirmados", { description: `Período a partir de ${formatDateLong(start)}.` });
             }}
           >
             <HugeiconsIcon icon={confirmed ? LockIcon : CheckmarkSquare02Icon} size={17} />
@@ -121,8 +120,8 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
       {confirmed && (
         <p className="intro flex items-center gap-2 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] text-emerald-800">
           <HugeiconsIcon icon={CheckmarkSquare02Icon} size={17} />
-          Os saldos finais deste balancete são os saldos iniciais do período a partir de {formatDate(start)}. Confirmados por {balancete.confirmedBy} em{" "}
-          {formatDateTime(balancete.confirmedAt!)}.
+          Os saldos finais deste balancete são os saldos iniciais do período a partir de {formatDateLong(start)}. Confirmados por {balancete.confirmedBy} em{" "}
+          {formatDateTimeLong(balancete.confirmedAt!)}.
         </p>
       )}
 

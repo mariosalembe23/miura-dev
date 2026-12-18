@@ -26,7 +26,7 @@ import { KIND_COLOR } from "@/features/lotes/status";
 import { downloadXlsx, slug } from "@/lib/export/download";
 import type { ExportColumn } from "@/lib/export/schema";
 import { overallStatus } from "@/lib/rules/validation";
-import { formatDate, formatKz } from "@/lib/format";
+import { formatDate, formatKz, formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Kind = "todos" | "compras" | "vendas";
@@ -276,7 +276,7 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
         title={text.title}
         icon={Calendar03Icon}
         count={rows.length}
-        description={`${formatDate(from)} a ${formatDate(to)}`}
+        description={`${formatDateLong(from)} a ${formatDateLong(to)}`}
         delay={260}
         action={
           <Button onClick={exportXlsx} disabled={busy || rows.length === 0}>
@@ -336,7 +336,7 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
                     <td className={cn(td, "text-right font-medium tabular-nums")}>{r.total !== null ? formatKz(r.total) : "—"}</td>
                     <td className={cn(td, r.fiscal === "Regular" ? "text-neutral-600" : "text-amber-700")}>{r.fiscal}</td>
                     <td className={td}>
-                      <ReviewPill state={r.d.review} />
+                      <ReviewPill state={r.d.review} bare />
                     </td>
                     <td className={td}>
                       {r.d.asset ? (

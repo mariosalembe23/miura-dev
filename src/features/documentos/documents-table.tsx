@@ -141,12 +141,12 @@ export function DocumentsTable() {
                     <td className={cn(td, "text-right tabular-nums")}>{amounts.total !== null ? formatKz(amounts.total) : "—"}</td>
                     <td className={td}>
                       <span className="flex items-center gap-2">
-                        <ValidationPill status={status} />
+                        <ValidationPill status={status} bare />
                         {uncertain > 0 && <span className="text-[13px] text-amber-700" title="Campos incertos">{uncertain} incerto{uncertain > 1 ? "s" : ""}</span>}
                       </span>
                     </td>
                     <td className={td}>
-                      <ReviewPill state={d.review} />
+                      <ReviewPill state={d.review} bare />
                     </td>
                     <td className={cn(td, "text-neutral-600 tabular-nums")}>{b?.code ?? "—"}</td>
                     <td className={cn(td, "w-12 px-2")}>
