@@ -43,6 +43,7 @@ export function DatePicker({ id, value, onChange, placeholder = "dd/mm/aaaa", in
           id={id}
           type="button"
           variant="outline"
+          keepIcons
           aria-invalid={invalid || undefined}
           className={cn(
             "h-11 w-full justify-between rounded-[10px] border-neutral-300 bg-surface px-3.5 text-[15px] font-normal hover:border-neutral-400 aria-invalid:border-red-500 aria-invalid:bg-red-50/40 data-[state=open]:border-brand-500 data-[state=open]:ring-4 data-[state=open]:ring-brand-500/15",

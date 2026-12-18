@@ -87,6 +87,9 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
 
   async function exportXlsx() {
     const columns: ExportColumn[] = [
+      { header: "Diário", key: "diario", width: 16 },
+      { header: "Conta débito", key: "debito", width: 40 },
+      { header: "Conta crédito", key: "credito", width: 40 },
       { header: "Data", key: "data", width: 12 },
       { header: "Documento", key: "tipo", width: 11 },
       { header: "Número", key: "numero", width: 18 },
@@ -96,9 +99,6 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
       { header: "Valor", key: "valor", kind: "money", width: 16 },
       { header: "IVA", key: "iva", kind: "money", width: 14 },
       { header: "Total", key: "total", kind: "money", width: 16 },
-      { header: "Diário", key: "diario", width: 16 },
-      { header: "Conta débito", key: "debito", width: 40 },
-      { header: "Conta crédito", key: "credito", width: 40 },
       { header: "Situação fiscal", key: "fiscal", width: 22 },
       { header: "Estado de revisão", key: "revisao", width: 14 },
       { header: "Possível activo fixo", key: "activo", width: 12 },
@@ -300,8 +300,8 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
           <table className="w-full min-w-[1700px] border-collapse">
             <thead>
               <tr>
-                {["Data", "Documento", "Número", "Fornecedor / cliente", "Descrição", "Valor", "IVA", "Total", "Diário", "Conta débito", "Conta crédito", "Situação fiscal", "Revisão", "Activo", "Original"].map((h, i) => (
-                  <th key={h} scope="col" className={cn(th, i >= 5 && i <= 7 && "text-right")}>
+                {["Diário", "Conta débito", "Conta crédito", "Data", "Documento", "N.º factura", "Fornecedor / cliente", "Descrição", "Valor", "IVA", "Total", "Situação fiscal", "Revisão", "Activo", "Original"].map((h, i) => (
+                  <th key={h} scope="col" className={cn(th, i >= 8 && i <= 10 && "text-right")}>
                     {h}
                   </th>
                 ))}
@@ -313,6 +313,15 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
               ) : (
                 rows.map((r) => (
                   <tr key={r.d.id} className={tr}>
+                    <td className={td}>
+                      {r.d.journal} {journalName(r.d.journal)}
+                    </td>
+                    <td className={cn(td, "max-w-[260px] truncate")} title={accountLabel(accounts, r.debit)}>
+                      {accountLabel(accounts, r.debit)}
+                    </td>
+                    <td className={cn(td, "max-w-[260px] truncate")} title={accountLabel(accounts, r.credit)}>
+                      {accountLabel(accounts, r.credit)}
+                    </td>
                     <td className={cn(td, "tabular-nums")}>{r.date ? formatDate(r.date) : "—"}</td>
                     <td className={td}>
                       <DotPill color={KIND_COLOR[r.d.kind]}>{r.d.fields.docType.value}</DotPill>
@@ -325,15 +334,6 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
                     <td className={cn(td, "text-right tabular-nums")}>{r.base !== null ? formatKz(r.base) : "—"}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{r.vat !== null ? formatKz(r.vat) : "—"}</td>
                     <td className={cn(td, "text-right font-medium tabular-nums")}>{r.total !== null ? formatKz(r.total) : "—"}</td>
-                    <td className={td}>
-                      {r.d.journal} {journalName(r.d.journal)}
-                    </td>
-                    <td className={cn(td, "max-w-[260px] truncate")} title={accountLabel(accounts, r.debit)}>
-                      {accountLabel(accounts, r.debit)}
-                    </td>
-                    <td className={cn(td, "max-w-[260px] truncate")} title={accountLabel(accounts, r.credit)}>
-                      {accountLabel(accounts, r.credit)}
-                    </td>
                     <td className={cn(td, r.fiscal === "Regular" ? "text-neutral-600" : "text-amber-700")}>{r.fiscal}</td>
                     <td className={td}>
                       <ReviewPill state={r.d.review} />
@@ -364,13 +364,13 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
                     const n = rows.filter((r) => r.d.kind === k).length;
                     return (
                       <tr key={k} className={cn("bg-neutral-50 font-medium", i === 0 ? "border-t border-neutral-300" : "border-t border-neutral-200")}>
-                        <td colSpan={5} className={cn(td, "text-neutral-600")}>
+                        <td colSpan={8} className={cn(td, "text-neutral-600")}>
                           Total {k === "vendas" ? "receitas" : "despesas"} · {n} {n === 1 ? "documento" : "documentos"}
                         </td>
                         <td className={cn(td, "text-right tabular-nums")}>{formatKz(sum(k, "base"))}</td>
                         <td className={cn(td, "text-right tabular-nums")}>{formatKz(sum(k, "vat"))}</td>
                         <td className={cn(td, "text-right tabular-nums")}>{formatKz(sum(k, "total"))}</td>
-                        <td colSpan={7} className={td} />
+                        <td colSpan={4} className={td} />
                       </tr>
                     );
                   })}

@@ -29,7 +29,7 @@ function Item({ item, active, collapsed, badge, onNavigate }: { item: NavItem; a
       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
       {collapsed && badge ? <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-brand-600 ring-2 ring-app" /> : null}
       {!collapsed && badge ? (
-        <span className="rounded-full bg-brand-600 px-2 text-[12px] leading-5 font-medium text-white tabular-nums">{badge}</span>
+        <span className="rounded-[6px] bg-brand-600 px-2 text-[12px] leading-5 font-medium text-white tabular-nums">{badge}</span>
       ) : null}
     </Link>
   );

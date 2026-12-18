@@ -8,11 +8,11 @@ import {
   Alert02Icon,
   Building03Icon,
   Calculator01Icon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   Coins01Icon,
   InformationCircleIcon,
   Invoice01Icon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
   Package01Icon,
   PlusSignIcon,
   TextIcon,
@@ -116,7 +116,7 @@ function Section({ title, icon, children }: { title: string; icon: typeof TextIc
 function CodeCheck({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
     <p className={cn("mt-1.5 flex items-center gap-1.5 text-[13px]", ok ? "text-emerald-700" : "text-amber-700")}>
-      <HugeiconsIcon icon={ok ? CheckmarkCircle02Icon : Alert02Icon} size={14} strokeWidth={2} />
+      <HugeiconsIcon icon={ok ? CheckmarkSquare02Icon : Alert02Icon} size={14} strokeWidth={2} />
       {children}
     </p>
   );
@@ -363,7 +363,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
                 <tr className="border-t border-neutral-200 bg-neutral-50/70 text-[13px]">
                   <td colSpan={2} className="h-10 px-3 text-neutral-600">
                     <span className={cn("inline-flex items-center gap-1.5", t.difference === 0 ? "text-emerald-700" : "text-red-600")}>
-                      <HugeiconsIcon icon={t.difference === 0 ? CheckmarkCircle02Icon : MultiplicationSignCircleIcon} size={14} strokeWidth={2} />
+                      <HugeiconsIcon icon={t.difference === 0 ? CheckmarkSquare02Icon : CancelSquareIcon} size={14} strokeWidth={2} />
                       {t.difference === 0 ? "Débito = crédito" : `Diferença de ${formatKz(t.difference)}`}
                     </span>
                   </td>
@@ -401,7 +401,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
             </span>
             <span
               className={cn(
-                "rounded-full px-2.5 py-0.5 text-[13px] font-medium",
+                "rounded-[6px] px-2 py-0.5 text-[13px] font-medium",
                 doc.asset.decision === "aceite" ? "bg-emerald-50 text-emerald-700" : doc.asset.decision === "rejeitado" ? "bg-neutral-100 text-neutral-600" : "bg-brand-50 text-brand-700",
               )}
             >

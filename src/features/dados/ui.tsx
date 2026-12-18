@@ -2,9 +2,10 @@
 
 import {
   Alert02Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  MultiplicationSignCircleIcon,
+  AlertSquareIcon,
+  CancelSquareIcon,
+  CheckmarkSquare02Icon,
+  HourglassIcon,
   TickDouble02Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -16,13 +17,13 @@ import { CONFIDENCE_LOW, REVIEW_LABEL, VALIDATION_LABEL } from "./derive";
 import type { ReviewState } from "./types";
 
 export const VALIDATION_STYLE: Record<ValidationStatus, { tone: Tone; icon: typeof Alert02Icon }> = {
-  conforme: { tone: "green", icon: CheckmarkCircle02Icon },
-  requer_revisao: { tone: "amber", icon: Alert02Icon },
-  nao_conforme: { tone: "red", icon: MultiplicationSignCircleIcon },
+  conforme: { tone: "green", icon: CheckmarkSquare02Icon },
+  requer_revisao: { tone: "amber", icon: AlertSquareIcon },
+  nao_conforme: { tone: "red", icon: CancelSquareIcon },
 };
 
 export const REVIEW_STYLE: Record<ReviewState, { tone: Tone; icon: typeof Alert02Icon }> = {
-  pendente: { tone: "gray", icon: Clock01Icon },
+  pendente: { tone: "gray", icon: HourglassIcon },
   revisto: { tone: "blue", icon: ViewIcon },
   aprovado: { tone: "green", icon: TickDouble02Icon },
 };

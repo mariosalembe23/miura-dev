@@ -47,7 +47,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Empresas", href: "/empresas", icon: Building03Icon },
       { label: "Plano de contas", href: "/contabilidade/plano-contas", icon: BookOpen01Icon },
       { label: "Diários e documentos", href: "/contabilidade/diarios", icon: Note01Icon },
-      { label: "Balancete", href: "/balancete", icon: BalanceScaleIcon },
+      { label: "Balancete inicial", href: "/balancete", icon: BalanceScaleIcon },
       { label: "Enquadramento fiscal", href: "/contabilidade/enquadramento-fiscal", icon: Legal01Icon },
     ],
   },

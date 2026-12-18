@@ -36,15 +36,18 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  keepIcons = false,
   ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean; keepIcons?: boolean }) {
   const Comp = asChild ? Slot.Root : "button"
+  // Botões de acção com texto não levam ícone (só o indicador de carregamento).
+  const textOnly = !keepIcons && !String(size).startsWith("icon") && variant !== "ghost" && variant !== "link"
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size }), textOnly && "[&_svg:not(.animate-spin)]:hidden", className)}
       {...props}
     />
   )

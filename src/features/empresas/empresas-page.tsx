@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building03Icon,
   Calendar03Icon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   File02Icon,
   Location01Icon,
   PlusSignIcon,
@@ -187,7 +187,7 @@ function ProfileSheet({ empresa, onClose }: { empresa: Empresa | null; onClose: 
             <SheetFooter className="border-t border-neutral-200 px-5 py-4">
               {current.id === e.id ? (
                 <p className="flex items-center gap-2 text-[14px] text-emerald-700">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} /> Empresa em que está a trabalhar
+                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={16} /> Empresa em que está a trabalhar
                 </p>
               ) : (
                 <Button

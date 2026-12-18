@@ -207,11 +207,11 @@ export function DotPill({ color, children, muted }: { color: string; children: R
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center gap-2 rounded-full border border-neutral-200 bg-surface px-3 text-[14px]",
+        "inline-flex h-7 items-center gap-2 rounded-[6px] border border-neutral-200 bg-surface px-2.5 text-[14px]",
         muted ? "text-neutral-400" : "text-night",
       )}
     >
-      <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />
+      <span aria-hidden="true" className="size-2 rounded-[2px]" style={{ background: color }} />
       {children}
     </span>
   );
@@ -230,7 +230,7 @@ export type Tone = keyof typeof TONES;
 /** Etiqueta de estado suave com ícone (como "✓ Active" na referência). */
 export function StatusPill({ tone, icon, children, spin }: { tone: Tone; icon?: IconSvg; children: React.ReactNode; spin?: boolean }) {
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[14px] font-medium whitespace-nowrap tabular-nums", TONES[tone])}>
+    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2 text-[14px] font-medium whitespace-nowrap tabular-nums", TONES[tone])}>
       {icon && <HugeiconsIcon icon={icon} size={15} strokeWidth={2} className={cn(spin && "animate-spin")} />}
       {children}
     </span>

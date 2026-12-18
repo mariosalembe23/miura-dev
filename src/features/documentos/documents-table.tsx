@@ -9,7 +9,7 @@ import {
   ArrowRight01Icon,
   Building03Icon,
   Calendar03Icon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   Clock01Icon,
   Coins01Icon,
   File02Icon,
@@ -17,7 +17,7 @@ import {
   InboxIcon,
   Invoice01Icon,
   Layers01Icon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
 } from "@hugeicons/core-free-icons";
 import { DotPill, EmptyRow, Group, Pagination, SearchField, Th, UnderlineTabs, td, th, tr, type TabItem } from "@/components/kit";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -57,9 +57,9 @@ export function DocumentsTable() {
   const count = (v: View) => base.filter((r) => v === "todos" || r.status === v).length;
   const tabs: TabItem<View>[] = [
     { value: "todos", label: "Todos", icon: InboxIcon, count: count("todos") },
-    { value: "conforme", label: "Conformes", icon: CheckmarkCircle02Icon, count: count("conforme") },
+    { value: "conforme", label: "Conformes", icon: CheckmarkSquare02Icon, count: count("conforme") },
     { value: "requer_revisao", label: "Requer revisão", icon: Alert02Icon, count: count("requer_revisao") },
-    { value: "nao_conforme", label: "Não conformes", icon: MultiplicationSignCircleIcon, count: count("nao_conforme") },
+    { value: "nao_conforme", label: "Não conformes", icon: CancelSquareIcon, count: count("nao_conforme") },
   ];
   const filtered = base.filter((r) => view === "todos" || r.status === view);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -112,7 +112,7 @@ export function DocumentsTable() {
                 <Th icon={Coins01Icon} className="text-right">
                   Total
                 </Th>
-                <Th icon={CheckmarkCircle02Icon}>Validação</Th>
+                <Th icon={CheckmarkSquare02Icon}>Validação</Th>
                 <Th icon={Clock01Icon}>Revisão</Th>
                 <Th icon={Folder01Icon}>Envio</Th>
                 <th scope="col" className={cn(th, "w-12")}>

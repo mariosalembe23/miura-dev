@@ -13,7 +13,7 @@ const FAQ = [
   },
   {
     q: "Porque preciso do balancete?",
-    a: "O balancete do dia anterior ao início do período define os saldos iniciais. Carrega-se uma vez por período, na página Balancete. Antes de ser aceite, verificamos que o total devedor é igual ao total credor e que as contas existem no plano da empresa.",
+    a: "O balancete do dia anterior ao início do período define os saldos iniciais. Carrega-se uma vez por período, na página Balancete inicial. Antes de ser aceite, verificamos que o total devedor é igual ao total credor e que as contas existem no plano da empresa.",
   },
   {
     q: "O que significa “requer revisão”?",

@@ -6,7 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building03Icon,
   Cancel01Icon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   FileAddIcon,
   FileUploadIcon,
   FolderUploadIcon,
@@ -214,7 +214,7 @@ export function NewBatchForm({ onCreated }: { onCreated: (input: NewBatchInput) 
             role="status"
             className="mb-6 flex animate-in items-center gap-3 rounded-[12px] border border-emerald-100 bg-emerald-50 px-4 py-3 text-[15px] text-emerald-800 duration-300 fade-in slide-in-from-top-1"
           >
-            <HugeiconsIcon icon={CheckmarkCircle02Icon} size={19} className="shrink-0" />
+            <HugeiconsIcon icon={CheckmarkSquare02Icon} size={19} className="shrink-0" />
             <span className="flex-1">
               Envio <strong className="font-semibold">{lastCreated.code}</strong> criado com {lastCreated.documentCount} {lastCreated.documentCount === 1 ? "documento" : "documentos"}. O
               processamento corre em segundo plano.

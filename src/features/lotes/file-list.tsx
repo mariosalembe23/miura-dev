@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, Cancel01Icon, CheckmarkCircle02Icon, File02Icon, Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Cancel01Icon, CheckmarkSquare02Icon, File02Icon, Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
 import { td, th, tr } from "@/components/kit";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ export function FileList({ picks, analysis, batchKind, hashed, duplicates, disab
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-emerald-700">
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={16} />
+                <HugeiconsIcon icon={CheckmarkSquare02Icon} size={16} />
                 Sem duplicados
               </span>
             )}

@@ -8,10 +8,10 @@ import {
   BalanceScaleIcon,
   Clock01Icon,
   FileAddIcon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   File02Icon,
   LockIcon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
   Upload04Icon,
   ArrowUpRight01Icon,
   ArrowDownLeft01Icon,
@@ -112,7 +112,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
               toast.success("Saldos iniciais confirmados", { description: `Período a partir de ${formatDate(start)}.` });
             }}
           >
-            <HugeiconsIcon icon={confirmed ? LockIcon : CheckmarkCircle02Icon} size={17} />
+            <HugeiconsIcon icon={confirmed ? LockIcon : CheckmarkSquare02Icon} size={17} />
             {confirmed ? "Saldos confirmados" : "Confirmar saldos iniciais"}
           </Button>
         </div>
@@ -120,7 +120,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
 
       {confirmed && (
         <p className="intro flex items-center gap-2 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] text-emerald-800">
-          <HugeiconsIcon icon={CheckmarkCircle02Icon} size={17} />
+          <HugeiconsIcon icon={CheckmarkSquare02Icon} size={17} />
           Os saldos finais deste balancete são os saldos iniciais do período a partir de {formatDate(start)}. Confirmados por {balancete.confirmedBy} em{" "}
           {formatDateTime(balancete.confirmedAt!)}.
         </p>
@@ -153,7 +153,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
           <Group title="Validação" icon={BalanceScaleIcon} description="antes de aceitar os saldos" delay={120}>
             <ul>
               <li className="flex gap-3 px-4 py-3">
-                <HugeiconsIcon icon={check.balanced ? CheckmarkCircle02Icon : MultiplicationSignCircleIcon} size={18} strokeWidth={2} className={cn("mt-0.5 shrink-0", check.balanced ? "text-emerald-600" : "text-red-600")} />
+                <HugeiconsIcon icon={check.balanced ? CheckmarkSquare02Icon : CancelSquareIcon} size={18} strokeWidth={2} className={cn("mt-0.5 shrink-0", check.balanced ? "text-emerald-600" : "text-red-600")} />
                 <div className="text-[14px]">
                   <p>
                     <span className="mr-1.5 text-neutral-400">B01</span>
@@ -164,7 +164,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
               </li>
               {check.issues.length === 0 && (
                 <li className="flex gap-3 border-t border-neutral-200 px-4 py-3 text-[14px]">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-emerald-600" />
+                  <HugeiconsIcon icon={CheckmarkSquare02Icon} size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-emerald-600" />
                   <p>Todas as contas existem no plano e têm saldo coerente com a natureza.</p>
                 </li>
               )}
@@ -173,7 +173,7 @@ function BalanceteView({ balancete, onReplace }: { balancete: BalanceteState; on
                 return (
                   <li key={key(i)} className="flex flex-col gap-2 border-t border-neutral-200 px-4 py-3 sm:flex-row sm:items-center">
                     <div className="flex flex-1 gap-3 text-[14px]">
-                      <HugeiconsIcon icon={done ? CheckmarkCircle02Icon : Alert02Icon} size={18} strokeWidth={2} className={cn("mt-0.5 shrink-0", done ? "text-emerald-600" : "text-amber-600")} />
+                      <HugeiconsIcon icon={done ? CheckmarkSquare02Icon : Alert02Icon} size={18} strokeWidth={2} className={cn("mt-0.5 shrink-0", done ? "text-emerald-600" : "text-amber-600")} />
                       <div>
                         <p>
                           <span className="mr-1.5 text-neutral-400">{i.rule}</span>

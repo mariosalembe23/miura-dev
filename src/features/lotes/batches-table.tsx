@@ -8,7 +8,7 @@ import {
   ArrowRight01Icon,
   Calendar03Icon,
   CheckListIcon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   Clock01Icon,
   Download01Icon,
   File02Icon,
@@ -16,7 +16,7 @@ import {
   InboxIcon,
   Layers01Icon,
   Loading03Icon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import {
@@ -121,8 +121,8 @@ export function BatchesTable({
     { value: "todos", label: "Todos", icon: InboxIcon, count: count("todos") },
     { value: "a_processar", label: "A processar", icon: Loading03Icon, count: count("a_processar") },
     { value: "em_revisao", label: "Revisão necessária", icon: CheckListIcon, count: count("em_revisao") },
-    { value: "concluido", label: "Concluídos", icon: CheckmarkCircle02Icon, count: count("concluido") },
-    { value: "erro", label: "Com erro", icon: MultiplicationSignCircleIcon, count: count("erro") },
+    { value: "concluido", label: "Concluídos", icon: CheckmarkSquare02Icon, count: count("concluido") },
+    { value: "erro", label: "Com erro", icon: CancelSquareIcon, count: count("erro") },
   ];
 
   const q = query.trim().toLowerCase();

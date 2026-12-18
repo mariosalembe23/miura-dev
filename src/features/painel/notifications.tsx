@@ -8,9 +8,9 @@ import {
   BalanceScaleIcon,
   Cancel01Icon,
   CheckListIcon,
-  CheckmarkCircle02Icon,
+  CheckmarkSquare02Icon,
   Loading03Icon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
   Notification03Icon,
   Package01Icon,
   UserAdd01Icon,
@@ -27,7 +27,7 @@ type Notice = { id: string; day: Day; time: string; icon: typeof Alert02Icon; to
 const NOTICES: Notice[] = [
   { id: "n1", day: "Hoje", time: "10:12", icon: Loading03Icon, title: "Envio ENV-2026-0014 em processamento", text: "142 documentos de compras de Novembro · etapa de validação.", href: "/documentos/carregar" },
   { id: "n2", day: "Hoje", time: "09:40", icon: Alert02Icon, tone: "amber", title: "Factura sem NIF do emitente", text: "FT 2026/077 · Limpezas Maianga requer revisão.", href: "/revisao?doc=d-106" },
-  { id: "n3", day: "Hoje", time: "09:38", icon: MultiplicationSignCircleIcon, tone: "red", title: "Documento não conforme", text: "PF 2026/019 é uma proforma e fica fora dos mapas.", href: "/revisao?doc=d-107" },
+  { id: "n3", day: "Hoje", time: "09:38", icon: CancelSquareIcon, tone: "red", title: "Documento não conforme", text: "PF 2026/019 é uma proforma e fica fora dos mapas.", href: "/revisao?doc=d-107" },
   { id: "n4", day: "Ontem", time: "17:55", icon: CheckListIcon, title: "Envio ENV-2026-0013 pronto para revisão", text: "16 documentos de compras aguardam a sua aprovação.", href: "/revisao" },
   { id: "n5", day: "Ontem", time: "17:54", icon: Alert02Icon, tone: "amber", title: "Conta sugerida não existe no plano", text: "FT 2026/1450 · a IA sugere criar a subconta 75.2.34.", href: "/revisao?doc=d-112" },
   { id: "n6", day: "Esta semana", time: "Seg, 11:20", icon: Package01Icon, title: "2 possíveis activos fixos", text: "Computador portátil e ar condicionado · decida depois de aprovar.", href: "/mapas/imobilizados" },
@@ -116,8 +116,8 @@ export function Notifications() {
         <div className="flex-1 overflow-y-auto pb-6">
           {visible.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-              <span className="grid size-14 place-items-center rounded-full bg-neutral-100">
-                <HugeiconsIcon icon={CheckmarkCircle02Icon} size={24} className="text-night" />
+              <span className="grid size-14 place-items-center rounded-[10px] bg-neutral-100">
+                <HugeiconsIcon icon={CheckmarkSquare02Icon} size={24} className="text-night" />
               </span>
               <p className="mt-4 text-[16px] font-medium">Tudo lido</p>
               <p className="mt-1 text-[14px] text-neutral-500">Quando houver novidades, aparecem aqui.</p>
@@ -144,7 +144,7 @@ export function Notifications() {
                           >
                             <span
                               className={cn(
-                                "grid size-10 place-items-center rounded-full",
+                                "grid size-10 place-items-center rounded-[8px]",
                                 n.tone === "amber" ? "bg-amber-50 text-amber-600" : n.tone === "red" ? "bg-red-50 text-red-600" : "bg-neutral-100 text-night",
                               )}
                             >

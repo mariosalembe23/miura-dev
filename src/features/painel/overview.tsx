@@ -6,7 +6,7 @@ import {
   Alert02Icon,
   ArrowRight01Icon,
   Clock01Icon,
-  MultiplicationSignCircleIcon,
+  CancelSquareIcon,
   File02Icon,
   TickDouble02Icon,
 } from "@hugeicons/core-free-icons";
@@ -40,7 +40,7 @@ export function Overview() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Documentos no período" icon={File02Icon} value={docs.length} hint={`${batches.length} ${batches.length === 1 ? "envio" : "envios"} · ${processing} em processamento`} />
         <StatCard label="Requer revisão" icon={Alert02Icon} value={by("requer_revisao")} meter={{ value: by("requer_revisao"), total: docs.length }} hint={`${by("conforme")} conformes`} delay={50} />
-        <StatCard label="Não conformes" icon={MultiplicationSignCircleIcon} value={by("nao_conforme")} meter={{ value: by("nao_conforme"), total: docs.length }} hint="ficam fora dos mapas" delay={100} />
+        <StatCard label="Não conformes" icon={CancelSquareIcon} value={by("nao_conforme")} meter={{ value: by("nao_conforme"), total: docs.length }} hint="ficam fora dos mapas" delay={100} />
         <StatCard label="Aprovados" icon={TickDouble02Icon} value={approved} meter={{ value: approved, total: docs.length }} hint={`${docs.length - approved} por aprovar`} delay={150} />
       </div>
 
@@ -69,7 +69,7 @@ export function Overview() {
                   <li key={d.id} className={cn(i > 0 && "border-t border-neutral-200")}>
                     <Link href={`/revisao?doc=${d.id}`} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-neutral-50">
                       <HugeiconsIcon
-                        icon={status === "nao_conforme" ? MultiplicationSignCircleIcon : Alert02Icon}
+                        icon={status === "nao_conforme" ? CancelSquareIcon : Alert02Icon}
                         size={18}
                         className={cn("mt-0.5 shrink-0", status === "nao_conforme" ? "text-red-600" : "text-amber-600")}
                       />

@@ -185,7 +185,7 @@ export function EntryMap() {
                               {r.d.journal}
                             </td>
                             <td rowSpan={span} className={cn(td, center, "text-center tabular-nums")}>
-                              {r.jdoc ?? <span className="inline-flex h-6 items-center rounded-full bg-amber-50 px-2 text-[13px] font-medium text-amber-800">Em falta</span>}
+                              {r.jdoc ?? <span className="inline-flex h-6 items-center rounded-[6px] bg-amber-50 px-2 text-[13px] font-medium text-amber-800">Em falta</span>}
                             </td>
                             <td rowSpan={span} className={cn(td, center, "tabular-nums")}>
                               {r.date ? formatDate(r.date) : <span className="text-amber-700">Em falta</span>}

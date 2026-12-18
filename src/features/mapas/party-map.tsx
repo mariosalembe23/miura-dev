@@ -95,9 +95,9 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
               ["Gerado por", "MIURA"],
             ],
             columns: [
+              { header: "N.º conta", key: "conta", width: 40 },
               { header: kind === "compras" ? "Fornecedor" : "Cliente", key: "nome", width: 34 },
               { header: "NIF", key: "nif", width: 14 },
-              { header: "Conta", key: "conta", width: 40 },
               { header: "Facturas", key: "facturas", kind: "int", width: 10 },
               { header: "Valor sem IVA", key: "valor", kind: "money", width: 16 },
               { header: "IVA", key: "iva", kind: "money", width: 14 },
@@ -116,7 +116,7 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
               pendentes: g.pending,
               ultima: g.last ? formatDate(g.last) : null,
             })),
-            totals: { nome: "Total", facturas: invoices, valor: sum("base") / 100, iva: sum("vat") / 100, total: sum("total") / 100 },
+            totals: { conta: "Total", facturas: invoices, valor: sum("base") / 100, iva: sum("vat") / 100, total: sum("total") / 100 },
           },
         ],
       });
@@ -172,7 +172,7 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
           <table className="w-full min-w-[980px] border-collapse">
             <thead>
               <tr>
-                {[kind === "compras" ? "Fornecedor" : "Cliente", "NIF", "Conta", "Facturas", "Valor sem IVA (Kz)", "IVA (Kz)", "Total (Kz)", "Por aprovar", "Última factura"].map((h, i) => (
+                {["N.º conta", kind === "compras" ? "Fornecedor" : "Cliente", "NIF", "Facturas", "Valor sem IVA (Kz)", "IVA (Kz)", "Total (Kz)", "Por aprovar", "Última factura"].map((h, i) => (
                   <th key={h} scope="col" className={cn(th, i >= 3 && i <= 7 && "text-right")}>
                     {h}
                   </th>
@@ -185,7 +185,10 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
               ) : (
                 rows.map((g) => (
                   <tr key={g.key} className={tr}>
-                    <td className={cn(td, "max-w-[240px] truncate font-medium")} title={g.name}>
+                    <td className={cn(td, "max-w-[140px] truncate font-medium tabular-nums")} title={g.accounts.map((c) => accountLabel(accounts, c)).join("; ")}>
+                      {g.accounts.length ? g.accounts.join("; ") : <span className="text-amber-700">Em falta</span>}
+                    </td>
+                    <td className={cn(td, "max-w-[240px] truncate")} title={g.name}>
                       {g.docs.length === 1 ? (
                         <Link href={`/revisao?doc=${g.docs[0].id}`} className="underline-offset-4 hover:underline">
                           {g.name}
@@ -195,7 +198,6 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
                       )}
                     </td>
                     <td className={cn(td, "tabular-nums")}>{g.nif ?? <span className="text-amber-700">Em falta</span>}</td>
-                    <td className={cn(td, "max-w-[200px] truncate text-neutral-600")} title={g.accounts.map((c) => accountLabel(accounts, c)).join("; ")}>{g.accounts.map((c) => accountLabel(accounts, c)).join("; ")}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{g.docs.length}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{money(g.base)}</td>
                     <td className={cn(td, "text-right tabular-nums")}>{money(g.vat)}</td>
