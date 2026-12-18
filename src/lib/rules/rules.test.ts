@@ -41,6 +41,17 @@ describe("entries", () => {
     ]);
     expect(isBalanced(lines)).toBe(true);
   });
+  it("sem direito à dedução: o IVA integra o custo", () => {
+    const lines = buildEntry("compras", c, 8_500_000, 1_190_000, { vatDeductible: false });
+    expect(lines).toEqual([
+      { side: "D", account: "75.2.17", amountCents: 9_690_000 },
+      { side: "C", account: "32.1.2.1", amountCents: 9_690_000 },
+    ]);
+    expect(isBalanced(lines)).toBe(true);
+  });
+  it("vendas não mudam com a dedutibilidade", () => {
+    expect(buildEntry("vendas", c, 100, 14, { vatDeductible: false })).toHaveLength(3);
+  });
   it("sem IVA não gera linha de IVA", () => {
     expect(buildEntry("vendas", c, 100, 0)).toHaveLength(2);
   });

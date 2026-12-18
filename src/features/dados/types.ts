@@ -70,13 +70,18 @@ export type Account = {
   /** Conta de movimento (aceita lançamentos) ou de razão/agregadora */
   movement: boolean;
   custom?: boolean;
+  /** Desactivada: deixa de aceitar lançamentos novos, mas fica no plano e no histórico */
+  inactive?: boolean;
 };
 
 /** Tipo de documento contabilístico do Primavera (ex.: 212 Caixa AKZ - Recebimentos). */
-export type JournalDocument = { code: string; name: string };
+export type JournalDocument = { code: string; name: string; inactive?: boolean };
 
 /** Diário do Primavera, com os tipos de documento que lhe pertencem. */
 export type Journal = { code: string; name: string; note: string; documents: JournalDocument[] };
+
+/** Documento revisto ou aprovado com um regime que entretanto mudou (alteração com efeito no passado). */
+export type RegimeFlag = { docId: string; changeId: string; from: string };
 
 export type HistoryEntry = {
   id: string;

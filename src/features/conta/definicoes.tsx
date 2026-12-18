@@ -10,6 +10,7 @@ import { setTheme, useTheme, type Theme } from "@/components/theme";
 import { TOLERANCE_CENTS } from "@/lib/rules/money";
 import { formatKz } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { TwoFactor } from "./two-factor";
 
 const THEMES: { value: Theme; label: string; icon: typeof Sun03Icon }[] = [
   { value: "light", label: "Claro", icon: Sun03Icon },
@@ -94,7 +95,9 @@ export function Definicoes() {
         <ToggleRow label="Só aprovados por defeito" text="Os mapas abrem com o filtro “Só aprovados” activo." checked={prefs.onlyApproved} onChange={set("onlyApproved")} />
       </Group>
 
-      <Group title="Região e formatos" icon={GlobeIcon} delay={180}>
+      <TwoFactor delay={180} />
+
+      <Group title="Região e formatos" icon={GlobeIcon} delay={240}>
         <dl className="grid gap-4 p-4 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Língua", "Português (Angola)"],

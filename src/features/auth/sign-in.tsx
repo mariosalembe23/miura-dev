@@ -11,6 +11,9 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AUTH_FIELD, AUTH_TITLE, AuthShell } from "./auth-shell";
 import { PasswordInput } from "./password-input";
+import { useSession } from "./session";
+import { CodeInput } from "@/features/conta/two-factor";
+import { verifyTotp } from "@/lib/auth/totp";
 
 /**
  * DEMONSTRAÇÃO: entra sem verificar credenciais.
@@ -22,6 +25,15 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { mfa, redeemRecoveryCode, signIn } = useSession();
+  const [step, setStep] = useState<"password" | "code">("password");
+  const [code, setCode] = useState("");
+
+  function enter() {
+    signIn(email);
+    toast.success("Sessão iniciada");
+    router.push("/painel");
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,10 +42,52 @@ export function SignIn() {
     setError(null);
     setBusy(true);
     window.setTimeout(() => {
-      toast.success("Sessão iniciada");
-      router.push("/painel");
+      // TODO(Supabase): depois de signInWithPassword, se aal2 for exigido, mfa.challenge + mfa.verify.
+      // O painel mostra a configuração inicial enquanto faltar confirmar o email, a empresa ou o balancete.
+      if (mfa) {
+        setBusy(false);
+        setStep("code");
+      } else enter();
     }, 700);
   }
+
+  async function submitCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!mfa) return enter();
+    const clean = code.trim();
+    const ok = /^\d{6}$/.test(clean) ? await verifyTotp(mfa.secret, clean, Math.floor(Date.now() / 1000)) : redeemRecoveryCode(clean);
+    if (!ok) return setError("Código incorrecto, expirado ou já usado.");
+    setError(null);
+    setBusy(true);
+    enter();
+  }
+
+  if (step === "code")
+    return (
+      <AuthShell
+        aside={
+          <button type="button" onClick={() => (setStep("password"), setCode(""), setError(null))} className="cursor-pointer font-medium text-brand-700 hover:underline">
+            Voltar
+          </button>
+        }
+      >
+        <form onSubmit={submitCode} className="intro space-y-5" noValidate>
+          <div className="pb-3">
+            <h1 className={AUTH_TITLE}>Verificação em dois passos</h1>
+            <p className="mt-2.5 text-[16px] text-neutral-500">Escreva o código de 6 dígitos da aplicação de autenticação. Sem o telemóvel, use um código de recuperação.</p>
+          </div>
+          <Field>
+            <FieldLabel htmlFor="a-code">Código</FieldLabel>
+            <CodeInput id="a-code" value={code} onChange={setCode} allowRecovery />
+          </Field>
+          {error && <FieldError>{error}</FieldError>}
+          <Button type="submit" size="lg" className="h-14 w-full text-[16px]" disabled={busy || code.trim().length < 6}>
+            {busy && <HugeiconsIcon icon={Loading03Icon} size={18} className="animate-spin" />}
+            Confirmar
+          </Button>
+        </form>
+      </AuthShell>
+    );
 
   return (
     <AuthShell
@@ -58,9 +112,9 @@ export function SignIn() {
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="a-pw">Palavra-passe</FieldLabel>
-            <button type="button" onClick={() => toast.info("Recuperar acesso", { description: "Enviaremos um link para o seu email." })} className="cursor-pointer text-right text-[14px] text-brand-700 hover:underline">
+            <Link href="/recuperar-acesso" className="text-right text-[14px] text-brand-700 hover:underline">
               Esqueci-me
-            </button>
+            </Link>
           </div>
           <PasswordInput id="a-pw" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" placeholder="A sua palavra-passe" />
         </Field>

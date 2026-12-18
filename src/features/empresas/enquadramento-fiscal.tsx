@@ -42,8 +42,12 @@ export function EnquadramentoFiscal() {
     if (from < empresa.startDate) return setError(`A data não pode ser anterior ao início de actividade (${formatDateLong(empresa.startDate)}).`);
     const previous = regimeAt(regimes, from);
     if (previous && previous.ivaRegime === iva && previous.iiRegime === ii) return setError(`Em ${formatDateLong(from)} a empresa já tem este enquadramento.`);
-    addRegimeChange({ empresaId: empresa.id, ivaRegime: iva, iiRegime: ii, from, note: note.trim() });
-    toast.success("Enquadramento fiscal registado", { description: `A partir de ${formatDateLong(from)}` });
+    const affected = addRegimeChange({ empresaId: empresa.id, ivaRegime: iva, iiRegime: ii, from, note: note.trim() });
+    toast.success("Enquadramento fiscal registado", {
+      description: affected
+        ? `A partir de ${formatDateLong(from)}. ${affected} ${affected === 1 ? "documento já revisto fica" : "documentos já revistos ficam"} assinalado${affected === 1 ? "" : "s"} para confirmar na revisão.`
+        : `A partir de ${formatDateLong(from)}`,
+    });
     setFrom("");
     setNote("");
     setError(null);

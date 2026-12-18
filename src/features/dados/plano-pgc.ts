@@ -130,7 +130,8 @@ export function journalName(journals: Journal[], code: string): string {
 export function effectiveJournalDoc(journals: Journal[], journal: string, chosen: string | null): string | null {
   const docs = journals.find((j) => j.code === journal)?.documents ?? [];
   if (chosen && docs.some((d) => d.code === chosen)) return chosen;
-  return docs.length === 1 ? docs[0].code : null;
+  const active = docs.filter((d) => !d.inactive);
+  return active.length === 1 ? active[0].code : null;
 }
 
 /** Profundidade na árvore: "7" → 0, "75" → 1, "75.2" → 2, "75.2.17" → 3. */

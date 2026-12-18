@@ -22,7 +22,7 @@ const money = (c: number) => (c ? formatKz(c).replace(/ Kz$/, "") : "");
  * documentos aprovados com data posterior. Só cobre o que passou pelo MIURA.
  */
 export function BalanceteProcessado() {
-  const { empresa, accounts, docs, balancetes } = useEmpresaData();
+  const { empresa, accounts, docs, balancetes, ctxFor } = useEmpresaData();
   const { recordExport } = useStore();
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +31,7 @@ export function BalanceteProcessado() {
   const after = opening?.referenceDate ?? "";
   const approved = docs.filter((d) => d.review === "aprovado" && (docDate(d) ?? "") > after);
   const pending = docs.filter((d) => d.review !== "aprovado" && (docDate(d) ?? "") > after).length;
-  const lines = trialBalance(opening?.lines ?? [], approved.flatMap(entryFor)).sort((a, b) => compareAccounts(a.account, b.account));
+  const lines = trialBalance(opening?.lines ?? [], approved.flatMap((d) => entryFor(d, ctxFor(d).ivaRegime))).sort((a, b) => compareAccounts(a.account, b.account));
   const t = trialBalanceTotals(lines);
   const name = (code: string) => accounts.find((a) => a.code === code)?.name ?? opening?.lines.find((l) => l.account === code)?.name ?? "Conta fora do plano";
   const balanced = t.debitCents === t.creditCents && t.debitBalanceCents === t.creditBalanceCents;

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Building03Icon,
@@ -52,7 +54,8 @@ const LINKS = [
 /** Avatar na barra lateral: ao clicar abre as restantes opções da conta. */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const dark = useResolvedDark();
-  const { user } = useSession();
+  const { user, signOut } = useSession();
+  const router = useRouter();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -115,12 +118,16 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        {/* TODO(Sprint 1): terminar sessão com Supabase Auth */}
-        <DropdownMenuItem asChild className="text-red-600 focus:text-red-600">
-          <Link href="/entrar">
-            <HugeiconsIcon icon={Logout01Icon} size={18} />
-            Terminar sessão
-          </Link>
+        <DropdownMenuItem
+          className="text-red-600 focus:text-red-600"
+          onSelect={() => {
+            signOut();
+            toast.success("Sessão terminada");
+            router.push("/entrar");
+          }}
+        >
+          <HugeiconsIcon icon={Logout01Icon} size={18} />
+          Terminar sessão
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

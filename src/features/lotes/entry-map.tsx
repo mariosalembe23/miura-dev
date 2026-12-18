@@ -32,7 +32,7 @@ export function EntryMap() {
   const withDocs = batches.filter((b) => docs.some((d) => d.batchId === b.id));
   const all = docs
     .filter((d) => batchId === "todos" || d.batchId === batchId)
-    .map((d) => ({ d, date: docDate(d), lines: entryFor(d), jdoc: journalDocOf(d), status: overallStatus(validationFor(d, ctxFor(d))) }));
+    .map((d) => ({ d, date: docDate(d), lines: entryFor(d, ctxFor(d).ivaRegime), jdoc: journalDocOf(d), status: overallStatus(validationFor(d, ctxFor(d))) }));
   const excluded = all.filter((r) => r.status === "nao_conforme").length;
   const rows = all.filter((r) => r.status !== "nao_conforme").sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "") || a.d.id.localeCompare(b.d.id));
   const noDoc = rows.filter((r) => !r.jdoc).length;

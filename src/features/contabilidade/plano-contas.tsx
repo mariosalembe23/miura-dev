@@ -17,6 +17,45 @@ import { cn } from "@/lib/utils";
 
 const NATURE_LABEL = { devedora: "Devedora", credora: "Credora", mista: "Mista" } as const;
 
+function EditAccountDialog({ account, empresaId, onClose }: { account: Account | null; empresaId: string; onClose: () => void }) {
+  const { updateAccount } = useStore();
+  const [name, setName] = useState(account?.name ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!account) return;
+    if (!name.trim()) return setError("Indique a designação.");
+    updateAccount(empresaId, account.code, { name: name.trim() });
+    toast.success(`Conta ${account.code} actualizada`, { description: "A alteração fica no histórico." });
+    onClose();
+  }
+
+  return (
+    <Dialog open={!!account} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <form onSubmit={submit} className="space-y-5">
+          <DialogHeader>
+            <DialogTitle className="text-[18px]">Editar conta {account?.code}</DialogTitle>
+            <DialogDescription className="text-[15px]">O código não muda: os lançamentos já feitos continuam a apontar para ele.</DialogDescription>
+          </DialogHeader>
+          <Field data-invalid={!!error || undefined}>
+            <FieldLabel htmlFor="acc-edit-name">Designação</FieldLabel>
+            <Input id="acc-edit-name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!error} />
+            {error && <FieldError className="text-[13px]">{error}</FieldError>}
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit">Guardar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function NewAccountDialog({ open, onOpenChange, accounts, empresaId }: { open: boolean; onOpenChange: (v: boolean) => void; accounts: Account[]; empresaId: string }) {
   const { addAccount } = useStore();
   const parents = [...accounts].filter((a) => a.code.includes(".") || a.code.length === 2).sort((a, b) => compareAccounts(a.code, b.code));
@@ -95,6 +134,20 @@ export function PlanoContas() {
   const [query, setQuery] = useState("");
   const [klass, setKlass] = useState("todas");
   const [dialog, setDialog] = useState(false);
+  const [editing, setEditing] = useState<Account | null>(null);
+  const { updateAccount } = useStore();
+
+  function toggleActive(a: Account) {
+    const used = usage.get(a.code) ?? 0;
+    updateAccount(empresa.id, a.code, { inactive: !a.inactive });
+    toast.success(a.inactive ? `Conta ${a.code} reactivada` : `Conta ${a.code} desactivada`, {
+      description: a.inactive
+        ? "Volta a aceitar lançamentos."
+        : used
+          ? `Deixa de aparecer nas sugestões. ${used} ${used === 1 ? "documento já a usa e passa" : "documentos já a usam e passam"} a requerer revisão.`
+          : "Deixa de aparecer nas sugestões. Fica no plano e no histórico.",
+    });
+  }
 
   const usage = new Map<string, number>();
   for (const d of docs) for (const c of new Set([d.mainAccount, d.vatAccount, d.partyAccount])) usage.set(c, (usage.get(c) ?? 0) + 1);
@@ -147,7 +200,7 @@ export function PlanoContas() {
 
       <Group title="Plano de contas" icon={BookOpen01Icon} count={accounts.length} description={`${empresa.name}${custom ? ` · ${custom} personalizadas` : ""}`} bodyClassName="overflow-hidden" delay={80}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse">
+          <table className="w-full min-w-[940px] border-collapse">
             <thead>
               <tr>
                 <th className={cn(th, "w-[34%]")}>Código e designação</th>
@@ -155,16 +208,17 @@ export function PlanoContas() {
                 <th className={th}>Tipo</th>
                 <th className={th}>Origem</th>
                 <th className={cn(th, "text-right")}>Documentos</th>
+                <th className={cn(th, "text-right")}>Acções</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <EmptyRow cols={5}>Nenhuma conta encontrada.</EmptyRow>
+                <EmptyRow cols={6}>Nenhuma conta encontrada.</EmptyRow>
               ) : (
                 rows.map((a) => {
                   const depth = accountDepth(a.code);
                   return (
-                    <tr key={a.code} className={cn(tr, depth === 0 && "bg-neutral-50/60")}>
+                    <tr key={a.code} className={cn(tr, depth === 0 && "bg-neutral-50/60", a.inactive && "text-neutral-400")}>
                       <td className={td}>
                         <span className="flex items-center gap-3" style={{ paddingLeft: q ? 0 : depth * 20 }}>
                           <span className={cn("w-20 shrink-0 tabular-nums", depth === 0 ? "font-semibold" : "text-neutral-500")}>{a.code}</span>
@@ -172,9 +226,25 @@ export function PlanoContas() {
                         </span>
                       </td>
                       <td className={cn(td, "text-neutral-600")}>{NATURE_LABEL[a.nature]}</td>
-                      <td className={td}>{a.movement ? <span>Movimento</span> : <span className="text-neutral-500">Agregadora</span>}</td>
+                      <td className={td}>
+                        {a.inactive ? <StatusPill tone="gray">Desactivada</StatusPill> : a.movement ? <span>Movimento</span> : <span className="text-neutral-500">Agregadora</span>}
+                      </td>
                       <td className={td}>{a.custom ? <StatusPill tone="blue">Personalizada</StatusPill> : <span className="text-neutral-500">PGC</span>}</td>
                       <td className={cn(td, "text-right tabular-nums")}>{usage.get(a.code) ?? <span className="text-neutral-300">—</span>}</td>
+                      <td className={cn(td, "text-right")}>
+                        <span className="inline-flex gap-1">
+                          {a.custom && (
+                            <Button size="sm" variant="ghost" onClick={() => setEditing(a)}>
+                              Editar
+                            </Button>
+                          )}
+                          {a.movement && (
+                            <Button size="sm" variant="ghost" onClick={() => toggleActive(a)}>
+                              {a.inactive ? "Reactivar" : "Desactivar"}
+                            </Button>
+                          )}
+                        </span>
+                      </td>
                     </tr>
                   );
                 })
@@ -185,6 +255,7 @@ export function PlanoContas() {
       </Group>
 
       <NewAccountDialog open={dialog} onOpenChange={setDialog} accounts={accounts} empresaId={empresa.id} />
+      <EditAccountDialog key={editing?.code ?? "none"} account={editing} empresaId={empresa.id} onClose={() => setEditing(null)} />
     </div>
   );
 }

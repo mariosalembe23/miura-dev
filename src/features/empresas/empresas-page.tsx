@@ -26,14 +26,16 @@ import { cn } from "@/lib/utils";
 import { useEmpresa } from "./empresa-context";
 import { II_REGIME_LABEL, IVA_REGIME_LABEL, type Empresa, type IiRegime, type IvaRegime } from "./data";
 import { empresaSchema, type EmpresaInput } from "./schema";
+import { NifFirmFields, nifError, useNifLookup } from "./nif-lookup";
 
 type Errors = Partial<Record<keyof EmpresaInput, string>>;
 
 const EMPTY = { name: "", nif: "", activity: "", purpose: "", ivaRegime: "geral" as IvaRegime, iiRegime: "geral" as IiRegime, address: "", startDate: "" };
 
 function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { add, select } = useEmpresa();
+  const { empresas, add, select } = useEmpresa();
   const [v, setV] = useState(EMPTY);
+  const lookup = useNifLookup(v.nif, empresas.map((e) => e.nif));
   const [errors, setErrors] = useState<Errors>({});
   const set = <K extends keyof typeof EMPTY>(k: K, value: (typeof EMPTY)[K]) => {
     setV((p) => ({ ...p, [k]: value }));
@@ -43,10 +45,14 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
   // TODO(Supabase): Server Action que cria a empresa, o plano de contas padrão e o membro (RLS).
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = empresaSchema.safeParse(v);
-    if (!parsed.success) {
+    const parsed = empresaSchema.safeParse({ ...v, name: lookup.name });
+    const nifIssue = nifError(lookup);
+    if (!parsed.success || nifIssue) {
       const next: Errors = {};
-      for (const issue of parsed.error.issues) next[issue.path[0] as keyof EmpresaInput] ??= issue.message;
+      if (!parsed.success) for (const issue of parsed.error.issues) next[issue.path[0] as keyof EmpresaInput] ??= issue.message;
+      // A firma vem do NIF: o erro é sempre do NIF.
+      delete next.name;
+      if (nifIssue) next.nif = nifIssue;
       setErrors(next);
       return;
     }
@@ -68,24 +74,12 @@ function RegisterSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             <SheetDescription>Dados da certidão comercial, do NIF e do enquadramento fiscal.</SheetDescription>
           </SheetHeader>
           <div className="space-y-4 p-5">
-            <Field data-invalid={!!errors.name || undefined}>
-              <FieldLabel htmlFor="e-name">Firma / denominação social</FieldLabel>
-              <Input id="e-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Kianda Comércio, Lda" aria-invalid={!!errors.name} />
-              <FieldDescription>Conforme a Certidão do Registo Comercial.</FieldDescription>
-              {err("name")}
+            <NifFirmFields idPrefix="e" nif={v.nif} onNifChange={(x) => set("nif", x)} lookup={lookup} error={errors.nif} />
+            <Field data-invalid={!!errors.startDate || undefined}>
+              <FieldLabel htmlFor="e-start">Início de actividade</FieldLabel>
+              <DatePicker id="e-start" value={v.startDate} onChange={(d) => set("startDate", d)} invalid={!!errors.startDate} />
+              {err("startDate")}
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!errors.nif || undefined}>
-                <FieldLabel htmlFor="e-nif">NIF</FieldLabel>
-                <Input id="e-nif" inputMode="numeric" value={v.nif} onChange={(e) => set("nif", e.target.value)} placeholder="5417038291" aria-invalid={!!errors.nif} />
-                {err("nif")}
-              </Field>
-              <Field data-invalid={!!errors.startDate || undefined}>
-                <FieldLabel htmlFor="e-start">Início de actividade</FieldLabel>
-                <DatePicker id="e-start" value={v.startDate} onChange={(d) => set("startDate", d)} invalid={!!errors.startDate} />
-                {err("startDate")}
-              </Field>
-            </div>
             <Field data-invalid={!!errors.activity || undefined}>
               <FieldLabel htmlFor="e-act">Ramo de actividade</FieldLabel>
               <Input id="e-act" value={v.activity} onChange={(e) => set("activity", e.target.value)} placeholder="Comércio por grosso de produtos alimentares" aria-invalid={!!errors.activity} />

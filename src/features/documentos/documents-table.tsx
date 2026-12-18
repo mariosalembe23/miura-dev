@@ -19,9 +19,12 @@ import {
   Layers01Icon,
   CancelSquareIcon,
 } from "@hugeicons/core-free-icons";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { DotPill, EmptyRow, Group, Pagination, SearchField, Th, UnderlineTabs, td, th, tr, type TabItem } from "@/components/kit";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useEmpresaData } from "@/features/dados/store";
+import { useEmpresaData, useStore } from "@/features/dados/store";
 import { docAmounts, docDate, uncertainFields, validationFor } from "@/features/dados/derive";
 import { ReviewPill, ValidationPill } from "@/features/dados/ui";
 import type { ReviewState } from "@/features/dados/types";
@@ -35,7 +38,9 @@ type View = "todos" | ValidationStatus;
 
 export function DocumentsTable() {
   const params = useSearchParams();
-  const { docs, batches, empresa, ctxFor } = useEmpresaData();
+  const { docs, batches, empresa, ctxFor, duplicatesOf } = useEmpresaData();
+  const { approveMany } = useStore();
+  const [confirmBulk, setConfirmBulk] = useState(false);
   const [view, setView] = useState<View>("todos");
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [batch, setBatch] = useState(params.get("envio") ?? "todos");
@@ -66,6 +71,13 @@ export function DocumentsTable() {
   const current = Math.min(page, pages);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const reset = () => setPage(1);
+  const approvable = base.filter((r) => r.status === "conforme" && r.d.review !== "aprovado" && duplicatesOf(r.d.id).length === 0);
+
+  function bulkApprove() {
+    approveMany(approvable.map((r) => r.d.id));
+    toast.success(`${approvable.length} ${approvable.length === 1 ? "documento aprovado" : "documentos aprovados"}`, { description: "Cada aprovação fica no histórico do documento." });
+    setConfirmBulk(false);
+  }
 
   return (
     <div className="space-y-4">
@@ -73,6 +85,11 @@ export function DocumentsTable() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchField value={query} onChange={(v) => (setQuery(v), reset())} placeholder="Número, nome, NIF ou descrição…" className="sm:w-96" />
         <div className="flex flex-wrap gap-2">
+          {approvable.length > 0 && (
+            <Button variant="outline" className="h-10" onClick={() => setConfirmBulk(true)}>
+              Aprovar conformes ({approvable.length})
+            </Button>
+          )}
           <Select value={batch} onValueChange={(v) => (setBatch(v), reset())}>
             <SelectTrigger aria-label="Filtrar por envio" className="h-10 w-48 text-[14px]">
               <SelectValue />
@@ -130,6 +147,7 @@ export function DocumentsTable() {
                     <td className={td}>
                       <span className="font-medium">{d.fields.number.value ?? "—"}</span>
                       <span className="ml-2 text-[13px] text-neutral-500">{d.fields.docType.value}</span>
+                      {duplicatesOf(d.id).length > 0 && <span className="block text-[13px] text-amber-700">Possível duplicado</span>}
                     </td>
                     <td className={cn(td, "max-w-[260px]")}>
                       <span className="block truncate">{d.fields.issuerName.value ?? "—"}</span>
@@ -166,6 +184,24 @@ export function DocumentsTable() {
         </div>
         <Pagination page={current} pages={pages} total={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
       </Group>
+
+      <Dialog open={confirmBulk} onOpenChange={setConfirmBulk}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-[18px]">Aprovar {approvable.length} documentos conformes?</DialogTitle>
+            <DialogDescription className="text-[15px]">
+              Só entram os documentos conformes ainda por aprovar, dos filtros actuais, sem possíveis duplicados. Os que requerem revisão ficam de fora. Pode reabrir
+              qualquer um depois.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmBulk(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={bulkApprove}>Aprovar {approvable.length}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

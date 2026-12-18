@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { II_REGIME_LABEL, IVA_REGIME_LABEL } from "@/features/empresas/data";
 import { useEmpresa } from "@/features/empresas/empresa-context";
 import { empresaSchema } from "@/features/empresas/schema";
+import { NifFirmFields, nifError, useNifLookup } from "@/features/empresas/nif-lookup";
 import { suggestSubscription } from "@/features/pagamento/plans";
 import { formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -64,7 +65,7 @@ const STEPS: Step[] = [
     key: "company",
     title: () => "Agora, a primeira empresa",
     editTitle: "Altere a empresa",
-    text: "Copie os dados da certidão comercial e do NIF.",
+    text: "Comece pelo NIF: o nome da empresa vem daí. O resto está na certidão comercial.",
     pitch: { title: "Cada empresa com o seu plano de contas", text: "Parte do PGC e ajusta-se ao que usa no Primavera." },
   },
   {
@@ -104,7 +105,7 @@ const COMPANIES: Record<string, string> = { "1": "Uma empresa", "2-10": "De 2 a 
 export function Onboarding() {
   const router = useRouter();
   const { signUp } = useSession();
-  const { add, select } = useEmpresa();
+  const { empresas, add, select } = useEmpresa();
   const [step, setStep] = useState(0);
   const [data, setData] = useState<Data>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -117,6 +118,7 @@ export function Onboarding() {
   const current = STEPS[step];
   const { account, work, company, fiscal } = data;
   const firstName = account.name.trim().split(/\s+/)[0];
+  const lookup = useNifLookup(company.nif, empresas.map((e) => e.nif));
 
   // Ao mudar de passo, o foco vai para o título (leitores de ecrã e teclado).
   useEffect(() => {
@@ -144,7 +146,14 @@ export function Onboarding() {
 
   function next() {
     if (current.key === "review") return void finish();
-    const found = fieldErrors(SCHEMAS[current.key], data[current.key]);
+    const found = fieldErrors(SCHEMAS[current.key], current.key === "company" ? { ...company, name: lookup.name } : data[current.key]);
+    if (current.key === "company") {
+      // A firma vem do NIF: o erro é sempre do NIF.
+      delete found.name;
+      const nifIssue = nifError(lookup);
+      if (nifIssue) found.nif = nifIssue;
+      else set("company", "name", lookup.name);
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
@@ -275,23 +284,12 @@ export function Onboarding() {
 
             {current.key === "company" && (
               <>
-                <Field data-invalid={invalid("name")}>
-                  <FieldLabel htmlFor="o-firm">Firma / denominação social</FieldLabel>
-                  <Input id="o-firm" value={company.name} onChange={(e) => set("company", "name", e.target.value)} placeholder="Kianda Comércio, Lda" className={AUTH_FIELD} aria-invalid={invalid("name")} />
-                  {err("name")}
+                <NifFirmFields idPrefix="o" nif={company.nif} onNifChange={(v) => set("company", "nif", v)} lookup={lookup} error={errors.nif} inputClassName={AUTH_FIELD} />
+                <Field data-invalid={invalid("startDate")}>
+                  <FieldLabel htmlFor="o-start">Início de actividade</FieldLabel>
+                  <DatePicker id="o-start" value={company.startDate} onChange={(d) => set("company", "startDate", d)} invalid={!!errors.startDate} className={AUTH_FIELD} />
+                  {err("startDate")}
                 </Field>
-                <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
-                  <Field data-invalid={invalid("nif")}>
-                    <FieldLabel htmlFor="o-nif">NIF</FieldLabel>
-                    <Input id="o-nif" value={company.nif} onChange={(e) => set("company", "nif", e.target.value)} placeholder="5417038291" className={AUTH_FIELD} aria-invalid={invalid("nif")} />
-                    {err("nif")}
-                  </Field>
-                  <Field data-invalid={invalid("startDate")}>
-                    <FieldLabel htmlFor="o-start">Início de actividade</FieldLabel>
-                    <DatePicker id="o-start" value={company.startDate} onChange={(d) => set("company", "startDate", d)} invalid={!!errors.startDate} className={AUTH_FIELD} />
-                    {err("startDate")}
-                  </Field>
-                </div>
                 <Field data-invalid={invalid("activity")}>
                   <FieldLabel htmlFor="o-act">Ramo de actividade</FieldLabel>
                   <Input id="o-act" value={company.activity} onChange={(e) => set("company", "activity", e.target.value)} placeholder="Comércio de produtos alimentares" className={AUTH_FIELD} aria-invalid={invalid("activity")} />

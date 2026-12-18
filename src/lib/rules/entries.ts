@@ -28,9 +28,20 @@ export type Classification = {
  * Compras: D custo (base) + D IVA suportado (IVA) / C fornecedor (total).
  * Vendas:  D cliente (total) / C proveito (base) + C IVA liquidado (IVA).
  * Sem IVA (0) não gera linha de IVA.
+ * `vatDeductible: false` (empresa sem direito à dedução): nas compras o IVA integra o custo,
+ * D custo (base + IVA) / C fornecedor (total), sem linha de IVA.
  */
-export function buildEntry(kind: "compras" | "vendas", c: Classification, baseCents: number, vatCents: number): EntryLine[] {
+export function buildEntry(
+  kind: "compras" | "vendas",
+  c: Classification,
+  baseCents: number,
+  vatCents: number,
+  opts: { vatDeductible?: boolean } = {},
+): EntryLine[] {
   const total = baseCents + vatCents;
+  if (kind === "compras" && opts.vatDeductible === false) {
+    return [{ side: "D", account: c.mainAccount, amountCents: total }, { side: "C", account: c.partyAccount, amountCents: total }];
+  }
   const vatLine: EntryLine[] = vatCents > 0 ? [{ side: kind === "compras" ? "D" : "C", account: c.vatAccount, amountCents: vatCents }] : [];
   if (kind === "compras") {
     return [{ side: "D", account: c.mainAccount, amountCents: baseCents }, ...vatLine, { side: "C", account: c.partyAccount, amountCents: total }];

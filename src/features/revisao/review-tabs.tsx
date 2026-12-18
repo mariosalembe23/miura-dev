@@ -22,8 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useStore } from "@/features/dados/store";
-import { CONFIDENCE_LOW, FIELD_LABEL, accountLabel, docAmounts, entryFor, partyLabel } from "@/features/dados/derive";
+import { useEmpresaData, useStore } from "@/features/dados/store";
+import { IVA_REGIME_LABEL } from "@/features/empresas/data";
+import { CONFIDENCE_LOW, FIELD_LABEL, accountLabel, docAmounts, entryFor, partyLabel, vatDeductible } from "@/features/dados/derive";
 import { PGC_DEFAULT, effectiveJournalDoc, parentCode } from "@/features/dados/plano-pgc";
 import type { Account, Doc, FieldKey, HistoryEntry, Journal } from "@/features/dados/types";
 import { ConfidenceChip, VALIDATION_STYLE } from "@/features/dados/ui";
@@ -187,7 +188,7 @@ function AccountSelect({
   onChange: (v: string) => void;
   classes?: string[];
 }) {
-  const movement = accounts.filter((a) => a.movement && (!classes || classes.includes(a.code[0])));
+  const movement = accounts.filter((a) => a.movement && (!a.inactive || a.code === value) && (!classes || classes.includes(a.code[0])));
   const groups = [...new Set(movement.map((a) => a.code[0]))];
   const exists = movement.some((a) => a.code === value);
   return (
@@ -218,13 +219,16 @@ function AccountSelect({
 
 export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accounts: Account[]; journals: Journal[] }) {
   const { updateClassification, addAccount, decideAsset } = useStore();
+  const { ctxFor } = useEmpresaData();
   const [life, setLife] = useState(String(doc.asset?.usefulLifeYears ?? ""));
-  const lines = entryFor(doc);
+  const regime = ctxFor(doc).ivaRegime;
+  const deductible = vatDeductible(regime);
+  const lines = entryFor(doc, regime);
   const t = totals(lines);
-  const mainMissing = !accounts.some((a) => a.code === doc.mainAccount && a.movement);
+  const mainMissing = !accounts.some((a) => a.code === doc.mainAccount && a.movement && !a.inactive);
   const isCompra = doc.kind === "compras";
-  const journalDocs = journals.find((j) => j.code === doc.journal)?.documents ?? [];
   const jdoc = effectiveJournalDoc(journals, doc.journal, doc.journalDoc);
+  const journalDocs = (journals.find((j) => j.code === doc.journal)?.documents ?? []).filter((d) => !d.inactive || d.code === jdoc);
 
   function createSub() {
     if (!doc.newSubaccount) return;
@@ -254,6 +258,14 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
           </div>
         </div>
       )}
+
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-neutral-50 px-3 py-2.5 text-[14px] text-neutral-600">
+        Regime do IVA à data da factura: <span className="font-medium text-night">{IVA_REGIME_LABEL[regime]}</span>
+        {isCompra && !deductible && <span>· o IVA integra o custo, sem linha de IVA dedutível.</span>}
+        <Link href="/contabilidade/enquadramento-fiscal" className="text-brand-700 underline-offset-4 hover:underline">
+          Ver enquadramento
+        </Link>
+      </p>
 
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -309,12 +321,14 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
           </label>
           <AccountSelect id="cls-main" value={doc.mainAccount} accounts={accounts} classes={isCompra ? ["1", "2", "7"] : ["6"]} onChange={(v) => updateClassification(doc.id, { mainAccount: v })} />
         </div>
-        <div>
-          <label htmlFor="cls-vat" className={label}>
-            {isCompra ? "IVA suportado" : "IVA liquidado"}
-          </label>
-          <AccountSelect id="cls-vat" value={doc.vatAccount} accounts={accounts} classes={["3"]} onChange={(v) => updateClassification(doc.id, { vatAccount: v })} />
-        </div>
+        {(!isCompra || deductible) && (
+          <div>
+            <label htmlFor="cls-vat" className={label}>
+              {isCompra ? "IVA suportado" : "IVA liquidado"}
+            </label>
+            <AccountSelect id="cls-vat" value={doc.vatAccount} accounts={accounts} classes={["3"]} onChange={(v) => updateClassification(doc.id, { vatAccount: v })} />
+          </div>
+        )}
         <div>
           <label htmlFor="cls-party" className={label}>
             {isCompra ? "Fornecedor" : "Cliente"}

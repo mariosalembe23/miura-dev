@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Alert02Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   BookOpen01Icon,
@@ -26,7 +27,7 @@ import { docAmounts, partyLabel, uncertainFields, validationFor } from "@/featur
 import { overallStatus } from "@/lib/rules/validation";
 import { ReviewPill, VALIDATION_STYLE, ValidationPill } from "@/features/dados/ui";
 import type { Doc, FieldKey } from "@/features/dados/types";
-import { formatKz } from "@/lib/format";
+import { formatDateLong, formatKz } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { InvoicePreview } from "./invoice-preview";
 import { ClassificationTab, FieldsTab, HistoryTab, ValidationTab } from "./review-tabs";
@@ -111,7 +112,7 @@ export function ReviewWorkspace() {
   const router = useRouter();
   const params = useSearchParams();
   const store = useStore();
-  const { empresa, docs, accounts, journals, batches, ctxFor } = useEmpresaData();
+  const { empresa, docs, accounts, journals, batches, ctxFor, regimeFlagOf, duplicatesOf } = useEmpresaData();
   const [view, setView] = useState<QueueView>("por_rever");
   const [tab, setTab] = useState<Tab>("campos");
   const [active, setActive] = useState<FieldKey | null>(null);
@@ -142,6 +143,8 @@ export function ReviewWorkspace() {
   const uncertain = uncertainFields(doc);
   const docHistory = store.history.filter((h) => h.entityId === doc.id);
   const index = queue.findIndex((d) => d.id === doc.id);
+  const regimeFlag = regimeFlagOf(doc.id);
+  const dupes = duplicatesOf(doc.id);
   const { total } = docAmounts(doc);
 
   const go = (id: string) => {
@@ -271,6 +274,47 @@ export function ReviewWorkspace() {
           <p>
             <span className="font-medium">Não conforme.</span> {results.find((r) => r.status === "nao_conforme")?.reason} O documento não pode ser aprovado nem
             entra nos mapas.
+          </p>
+        </div>
+      )}
+
+      {regimeFlag && (
+        <div className="intro flex flex-wrap items-center gap-3 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-900">
+          <HugeiconsIcon icon={Alert02Icon} size={18} className="shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">O enquadramento fiscal mudou com efeito a {formatDateLong(regimeFlag.from)}.</span> Este documento foi{" "}
+            {doc.review === "aprovado" ? "aprovado" : "revisto"} com o regime anterior: confirme a classificação e o lançamento.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="bg-surface"
+            onClick={() => {
+              store.clearRegimeFlag(doc.id);
+              toast.success("Classificação confirmada", { description: "Fica registado no histórico." });
+            }}
+          >
+            Confirmar classificação
+          </Button>
+        </div>
+      )}
+
+      {dupes.length > 0 && (
+        <div className="intro flex items-start gap-3 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-900">
+          <HugeiconsIcon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0 text-amber-600" />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">Possível duplicado.</span> Há {dupes.length === 1 ? "outro documento" : `${dupes.length} documentos`} com o mesmo NIF do
+            emitente, número e data:{" "}
+            {dupes.map((x, i) => (
+              <span key={x.id}>
+                {i > 0 && ", "}
+                <Link href={`/revisao?doc=${x.id}`} className="font-medium underline underline-offset-4">
+                  {x.fields.number.value}
+                </Link>{" "}
+                ({batches.find((b) => b.id === x.batchId)?.code ?? "envio"} · {x.review === "aprovado" ? "aprovado" : x.review === "revisto" ? "revisto" : "pendente"})
+              </span>
+            ))}
+            . Confirme antes de aprovar para não lançar a mesma factura duas vezes.
           </p>
         </div>
       )}

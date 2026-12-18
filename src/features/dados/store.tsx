@@ -17,10 +17,11 @@ import { EMPRESAS } from "@/features/empresas/data";
 import { JOURNALS_DEFAULT, PGC_DEFAULT, effectiveJournalDoc, journalName } from "./plano-pgc";
 import { SEED_ASSETS, SEED_BALANCETES, SEED_DOCS, SEED_HISTORY, SEED_REGIMES } from "./seed";
 import { REVIEW_LABEL, accountLabel } from "./derive";
-import type { Account, Asset, BalanceteState, Doc, ExportRecord, FieldKey, HistoryEntry, Journal, JournalDocument, RegimeChange, ReviewState } from "./types";
+import type { Account, Asset, BalanceteState, Doc, ExportRecord, FieldKey, HistoryEntry, Journal, JournalDocument, RegimeChange, RegimeFlag, ReviewState } from "./types";
 import { IVA_REGIME_LABEL, II_REGIME_LABEL } from "@/features/empresas/data";
 import { suggestPeriod, type Period, type PeriodSuggestion } from "@/lib/rules/period";
 import { regimeAt } from "@/lib/rules/regime";
+import { findDuplicates } from "@/lib/rules/duplicates";
 import { FIELD_LABEL } from "./derive";
 import { formatDateLong } from "@/lib/format";
 import { parseKz } from "@/lib/rules/money";
@@ -41,6 +42,7 @@ type Store = {
   balancetes: BalanceteState[];
   exports: ExportRecord[];
   regimes: RegimeChange[];
+  regimeFlags: RegimeFlag[];
   highlightBatchId: string | null;
 
   createBatch: (input: NewBatchInput) => Batch;
@@ -50,10 +52,18 @@ type Store = {
   decideAsset: (docId: string, accept: boolean, usefulLifeYears?: number, location?: string) => void;
   updateAsset: (id: string, patch: Partial<Pick<Asset, "usefulLifeYears" | "location" | "state" | "name">>) => void;
   addAccount: (empresaId: string, account: Account) => void;
+  updateAccount: (empresaId: string, code: string, patch: Partial<Pick<Account, "name" | "inactive">>) => void;
+  updateJournal: (empresaId: string, code: string, patch: Partial<Pick<Journal, "name" | "note">>) => void;
+  updateJournalDocument: (empresaId: string, journalCode: string, docCode: string, patch: Partial<Pick<JournalDocument, "name" | "inactive">>) => void;
+  /** Aprova vários documentos de uma vez (cada um fica no histórico). */
+  approveMany: (docIds: string[]) => void;
+  /** O contabilista confirma que a classificação continua certa depois da mudança de regime. */
+  clearRegimeFlag: (docId: string) => void;
   addJournal: (empresaId: string, journal: Journal) => void;
   addJournalDocument: (empresaId: string, journalCode: string, document: JournalDocument) => void;
   confirmPeriod: (batchId: string, period: Period) => void;
-  addRegimeChange: (change: Omit<RegimeChange, "id" | "user" | "at">) => void;
+  /** Devolve quantos documentos revistos ou aprovados ficaram assinalados para nova revisão. */
+  addRegimeChange: (change: Omit<RegimeChange, "id" | "user" | "at">) => number;
   saveBalancete: (empresaId: string, referenceDate: string, fileName: string) => void;
   ackBalanceteIssue: (empresaId: string, referenceDate: string, key: string) => void;
   confirmBalancete: (empresaId: string, referenceDate: string) => void;
@@ -95,17 +105,24 @@ function advance(batches: Batch[]): { next: Batch[]; finished: Batch[] } {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { current, empresas, update: updateEmpresa } = useEmpresa();
-  const { user } = useSession();
+  const { user, setup } = useSession();
+  const setupRef = useRef(setup);
+  useEffect(() => {
+    setupRef.current = setup;
+  }, [setup]);
   const [batches, setBatches] = useState<Batch[]>(SAMPLE_BATCHES);
   const batchesRef = useRef(batches);
   const [highlightBatchId, setHighlightBatchId] = useState<string | null>(null);
   const [docs, setDocs] = useState<Doc[]>(SEED_DOCS);
   const [history, setHistory] = useState<HistoryEntry[]>(SEED_HISTORY);
+
   const [accounts, setAccounts] = useState<Record<string, Account[]>>(() => perEmpresa(PGC_DEFAULT));
   const [journals, setJournals] = useState<Record<string, Journal[]>>(() => perEmpresa(JOURNALS_DEFAULT));
   const [assets, setAssets] = useState<Asset[]>(SEED_ASSETS);
   const [balancetes, setBalancetes] = useState<BalanceteState[]>(SEED_BALANCETES);
+
   const [regimes, setRegimes] = useState<RegimeChange[]>(SEED_REGIMES);
+  const [regimeFlags, setRegimeFlags] = useState<RegimeFlag[]>([]);
   const [exports, setExports] = useState<ExportRecord[]>([
     { id: "x-1", empresaId: "emp-1", map: "receitas_despesas", fileName: "receitas-despesas-2026-10.xlsx", rows: 158, filters: "Outubro 2026 · aprovados", user: CURRENT_USER.name, at: "2026-11-08T16:20:00" },
     { id: "x-2", empresaId: "emp-1", map: "meios_fixos", fileName: "meios-fixos-2026-10.xlsx", rows: 4, filters: "Exercício 2026", user: CURRENT_USER.name, at: "2026-11-08T16:24:00" },
@@ -118,6 +135,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const { next, finished } = advance(batchesRef.current);
       batchesRef.current = next;
       setBatches(next);
+      // Durante a configuração inicial não há painel à vista: sem avisos de envios.
+      if (setupRef.current) return;
       for (const b of finished) {
         toast.success(`Envio ${b.code} processado`, { description: `${b.documentCount} documentos prontos para revisão.` });
       }
@@ -144,6 +163,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     balancetes,
     exports,
     regimes,
+    regimeFlags,
     highlightBatchId,
 
     createBatch(input) {
@@ -270,6 +290,57 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       log({ entity: "plano_contas", entityId: empresaId, field: "Nova conta", before: null, after: `${account.code} ${account.name}` });
     },
 
+    updateAccount(empresaId, code, patch) {
+      const list = accounts[empresaId] ?? PGC_DEFAULT;
+      const acc = list.find((a) => a.code === code);
+      if (!acc) return;
+      if (patch.name !== undefined && patch.name !== acc.name) log({ entity: "plano_contas", entityId: empresaId, field: `Designação da conta ${code}`, before: acc.name, after: patch.name });
+      if (patch.inactive !== undefined && !!patch.inactive !== !!acc.inactive)
+        log({ entity: "plano_contas", entityId: empresaId, field: `Conta ${code}`, before: acc.inactive ? "Desactivada" : "Activa", after: patch.inactive ? "Desactivada" : "Activa" });
+      setAccounts((prev) => ({ ...prev, [empresaId]: (prev[empresaId] ?? PGC_DEFAULT).map((a) => (a.code === code ? { ...a, ...patch } : a)) }));
+    },
+
+    updateJournal(empresaId, code, patch) {
+      const j = (journals[empresaId] ?? JOURNALS_DEFAULT).find((x) => x.code === code);
+      if (!j) return;
+      if (patch.name !== undefined && patch.name !== j.name) log({ entity: "diario", entityId: empresaId, field: `Nome do diário ${code}`, before: j.name, after: patch.name });
+      if (patch.note !== undefined && patch.note !== j.note) log({ entity: "diario", entityId: empresaId, field: `Observação do diário ${code}`, before: j.note || null, after: patch.note || null });
+      setJournals((prev) => ({ ...prev, [empresaId]: (prev[empresaId] ?? JOURNALS_DEFAULT).map((x) => (x.code === code ? { ...x, ...patch } : x)) }));
+    },
+
+    updateJournalDocument(empresaId, journalCode, docCode, patch) {
+      const doc = (journals[empresaId] ?? JOURNALS_DEFAULT).find((x) => x.code === journalCode)?.documents.find((d) => d.code === docCode);
+      if (!doc) return;
+      if (patch.name !== undefined && patch.name !== doc.name) log({ entity: "diario", entityId: empresaId, field: `Documento ${docCode}`, before: doc.name, after: patch.name });
+      if (patch.inactive !== undefined && !!patch.inactive !== !!doc.inactive)
+        log({ entity: "diario", entityId: empresaId, field: `Documento ${docCode}`, before: doc.inactive ? "Desactivado" : "Activo", after: patch.inactive ? "Desactivado" : "Activo" });
+      setJournals((prev) => ({
+        ...prev,
+        [empresaId]: (prev[empresaId] ?? JOURNALS_DEFAULT).map((x) =>
+          x.code === journalCode ? { ...x, documents: x.documents.map((d) => (d.code === docCode ? { ...d, ...patch } : d)) } : x,
+        ),
+      }));
+    },
+
+    approveMany(docIds) {
+      const ids = new Set(docIds);
+      for (const d of docs) {
+        if (!ids.has(d.id) || d.review === "aprovado") continue;
+        log({ entity: "documento", entityId: d.id, field: "Estado de revisão", before: REVIEW_LABEL[d.review], after: REVIEW_LABEL.aprovado });
+      }
+      const at = nowIso();
+      setDocs((prev) =>
+        prev.map((d) => (ids.has(d.id) && d.review !== "aprovado" ? { ...d, review: "aprovado", reviewedBy: d.reviewedBy ?? user.name, approvedBy: user.name, approvedAt: at } : d)),
+      );
+    },
+
+    clearRegimeFlag(docId) {
+      const flag = regimeFlags.find((f) => f.docId === docId);
+      if (!flag) return;
+      setRegimeFlags((prev) => prev.filter((f) => f.docId !== docId));
+      log({ entity: "documento", entityId: docId, field: `Classificação revista após o enquadramento de ${formatDateLong(flag.from)}`, before: "Por rever", after: "Confirmada" });
+    },
+
     addJournal(empresaId, journal) {
       setJournals((prev) => ({ ...prev, [empresaId]: [...(prev[empresaId] ?? JOURNALS_DEFAULT), journal] }));
       log({ entity: "diario", entityId: empresaId, field: "Novo diário", before: null, after: `${journal.code} ${journal.name}` });
@@ -318,6 +389,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (today && empresa && (empresa.ivaRegime !== today.ivaRegime || empresa.iiRegime !== today.iiRegime)) {
         updateEmpresa(change.empresaId, { ivaRegime: today.ivaRegime, iiRegime: today.iiRegime });
       }
+      // Documentos já revistos ou aprovados cujo regime, à data deles, mudou: ficam assinalados.
+      // Nada muda sozinho: o contabilista confirma cada um na revisão.
+      const previous = empresaChanges.slice(0, -1);
+      const affected = docs.filter((d) => {
+        if (d.empresaId !== change.empresaId || d.review === "pendente") return false;
+        const date = parseDatePt(d.fields.date.value);
+        if (!date || date < change.from) return false;
+        const was = regimeAt(previous, date);
+        const now = regimeAt(empresaChanges, date);
+        return !!was && !!now && (was.ivaRegime !== now.ivaRegime || was.iiRegime !== now.iiRegime);
+      });
+      if (affected.length) {
+        setRegimeFlags((prev) => [...prev.filter((f) => !affected.some((d) => d.id === f.docId)), ...affected.map((d) => ({ docId: d.id, changeId: entry.id, from: change.from }))]);
+      }
+      return affected.length;
     },
 
     saveBalancete(empresaId, referenceDate, fileName) {
@@ -380,6 +466,10 @@ export function useEmpresaData() {
       suggestion,
     });
   }
+  const duplicates = findDuplicates(
+    // Nas vendas o emitente é a própria empresa: o número da factura identifica-a.
+    docs.map((d) => ({ id: d.id, issuerNif: d.kind === "compras" ? d.fields.issuerNif.value : current.nif, number: d.fields.number.value, date: parseDatePt(d.fields.date.value) })),
+  );
   const periodOf = (batchId: string): BatchPeriod => periods.get(batchId) ?? { period: null, confirmed: false, suggestion: null };
 
   return {
@@ -398,6 +488,10 @@ export function useEmpresaData() {
     /** O mais recente já lido, com contas e saldos */
     balancete: balancetes.find((b) => !b.awaitingRead) ?? null,
     exports: s.exports.filter((x) => x.empresaId === current.id),
+    /** Outros documentos com o mesmo NIF do emitente, número e data (possíveis duplicados) */
+    duplicatesOf: (docId: string) => (duplicates.get(docId) ?? []).map((id) => docs.find((d) => d.id === id)!).filter(Boolean),
+    /** Documento assinalado por uma mudança de enquadramento com efeito no passado */
+    regimeFlagOf: (docId: string) => s.regimeFlags.find((f) => f.docId === docId) ?? null,
     ctxFor: (d: Doc) => {
       const date = parseDatePt(d.fields.date.value);
       // Sem data legível, usa o regime actual da empresa.

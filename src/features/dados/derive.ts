@@ -44,10 +44,18 @@ export function docAmounts(d: Doc) {
   };
 }
 
-export function entryFor(d: Doc): EntryLine[] {
+/** Regimes em que a empresa não deduz o IVA suportado (o IVA integra o custo). */
+export function vatDeductible(regime: IvaRegime): boolean {
+  return regime !== "nao_sujeicao";
+}
+
+/** Lançamento proposto. `ivaRegime` é o regime em vigor na data do documento. */
+export function entryFor(d: Doc, ivaRegime?: IvaRegime): EntryLine[] {
   const { base, vat } = docAmounts(d);
   if (base === null) return [];
-  return buildEntry(d.kind, { journal: d.journal, mainAccount: d.mainAccount, vatAccount: d.vatAccount, partyAccount: d.partyAccount }, base, vat ?? 0);
+  return buildEntry(d.kind, { journal: d.journal, mainAccount: d.mainAccount, vatAccount: d.vatAccount, partyAccount: d.partyAccount }, base, vat ?? 0, {
+    vatDeductible: ivaRegime ? vatDeductible(ivaRegime) : true,
+  });
 }
 
 export type DocContext = {
@@ -60,7 +68,7 @@ export type DocContext = {
 };
 
 export function validationFor(d: Doc, ctx: DocContext): ValidationResult[] {
-  const codes = new Set(ctx.accounts.filter((a) => a.movement).map((a) => a.code));
+  const codes = new Set(ctx.accounts.filter((a) => a.movement && !a.inactive).map((a) => a.code));
   const f = d.fields;
   return validateDocument({
     kind: d.kind,
@@ -76,7 +84,7 @@ export function validationFor(d: Doc, ctx: DocContext): ValidationResult[] {
     total: f.total.value,
     period: ctx.period,
     ivaRegime: ctx.ivaRegime,
-    entry: entryFor(d),
+    entry: entryFor(d, ctx.ivaRegime),
     accountExists: (c) => codes.has(c),
   });
 }
