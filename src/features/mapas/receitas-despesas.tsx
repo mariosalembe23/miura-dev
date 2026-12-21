@@ -191,11 +191,11 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
           <SearchField value={query} onChange={setQuery} placeholder="Fornecedor, cliente, NIF ou n.º factura…" className="lg:w-80" />
           <div className="flex items-center gap-2">
             <div className="w-40">
-              <DatePicker id="map-from" value={from} onChange={setFrom} placeholder="De" />
+              <DatePicker id="map-from" value={from} onChange={setFrom} placeholder="De" className="h-10 text-[14px]" />
             </div>
             <span className="text-neutral-400">–</span>
             <div className="w-40">
-              <DatePicker id="map-to" value={to} onChange={setTo} placeholder="Até" min={from} />
+              <DatePicker id="map-to" value={to} onChange={setTo} placeholder="Até" min={from} className="h-10 text-[14px]" />
             </div>
           </div>
           <label className="flex items-center gap-2 text-[14px] text-neutral-700 lg:ml-auto">

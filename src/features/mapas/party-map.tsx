@@ -142,11 +142,11 @@ export function PartyMap({ kind }: { kind: "compras" | "vendas" }) {
         <SearchField value={query} onChange={setQuery} placeholder={`Nome ou NIF do ${t.one}…`} className="lg:w-80" />
         <div className="flex items-center gap-2">
           <div className="w-40">
-            <DatePicker id={`${t.file}-from`} value={from} onChange={setFrom} placeholder="De" />
+            <DatePicker id={`${t.file}-from`} value={from} onChange={setFrom} placeholder="De" className="h-10 text-[14px]" />
           </div>
           <span className="text-neutral-400">–</span>
           <div className="w-40">
-            <DatePicker id={`${t.file}-to`} value={to} onChange={setTo} placeholder="Até" min={from} />
+            <DatePicker id={`${t.file}-to`} value={to} onChange={setTo} placeholder="Até" min={from} className="h-10 text-[14px]" />
           </div>
         </div>
       </div>
