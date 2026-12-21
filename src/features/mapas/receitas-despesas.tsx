@@ -170,7 +170,7 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
               icon={Invoice03Icon}
               value={kzValue(sum(fixedKind, "vat"))}
               suffix="Kz"
-              hint={fixedKind === "vendas" ? "34.5.3 · nas vendas" : "34.5.1 · nas compras"}
+              hint={fixedKind === "vendas" ? "3453 · nas vendas" : "3451 · nas compras"}
               delay={60}
             />
             <StatCard label="Total com IVA" icon={Invoice03Icon} value={kzValue(sum(fixedKind, "total"))} suffix="Kz" hint="valor das facturas" delay={120} />
@@ -180,8 +180,8 @@ export function ReceitasDespesas({ fixedKind }: { fixedKind?: "compras" | "venda
           <>
             <StatCard label="Receitas (sem IVA)" icon={ArrowUpRight01Icon} value={kzValue(sum("vendas", "base"))} suffix="Kz" hint={`${count("vendas")} facturas de venda`} />
             <StatCard label="Despesas (sem IVA)" icon={ArrowDownLeft01Icon} value={kzValue(sum("compras", "base"))} suffix="Kz" hint={`${count("compras")} facturas de compra`} delay={60} />
-            <StatCard label="IVA liquidado" icon={Invoice03Icon} value={kzValue(sum("vendas", "vat"))} suffix="Kz" hint="34.5.3 · nas vendas" delay={120} />
-            <StatCard label="IVA suportado" icon={Invoice03Icon} value={kzValue(sum("compras", "vat"))} suffix="Kz" hint="34.5.1 · nas compras" delay={180} />
+            <StatCard label="IVA liquidado" icon={Invoice03Icon} value={kzValue(sum("vendas", "vat"))} suffix="Kz" hint="3453 · nas vendas" delay={120} />
+            <StatCard label="IVA suportado" icon={Invoice03Icon} value={kzValue(sum("compras", "vat"))} suffix="Kz" hint="3451 · nas compras" delay={180} />
           </>
         )}
       </div>

@@ -320,9 +320,9 @@ function Features() {
               <div className="mt-10 lg:mt-auto lg:pt-10">
                 <div className="overflow-hidden rounded-[18px] bg-white text-[15px]">
                   {[
-                    ["Débito", "75.2.17", "Material de escritório", "85 000,00"],
-                    ["Débito", "34.5.1.3", "IVA suportado", "11 900,00"],
-                    ["Crédito", "32.1.2.1", "Fornecedores", "96 900,00"],
+                    ["Débito", "75217", "Material de escritório", "85 000,00"],
+                    ["Débito", "34513", "IVA suportado", "11 900,00"],
+                    ["Crédito", "32121", "Fornecedores", "96 900,00"],
                   ].map(([side, code, name, value]) => (
                     <div key={code} className="grid grid-cols-[4.25rem_1fr_auto] items-center gap-3 border-b border-neutral-100 px-5 py-4 last:border-0">
                       <span className="text-[13px] font-medium text-neutral-500">{side}</span>

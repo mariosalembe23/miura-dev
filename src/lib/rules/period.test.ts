@@ -32,21 +32,21 @@ describe("detectKind", () => {
 
 describe("trialBalance", () => {
   const opening = [
-    { account: "43.1", debitCents: 500_000, creditCents: 0 },
+    { account: "43101", debitCents: 500_000, creditCents: 0 },
     { account: "51", debitCents: 0, creditCents: 500_000 },
   ];
   const movements = [
-    { side: "D" as const, account: "75.2.17", amountCents: 8_500_000 },
-    { side: "D" as const, account: "34.5.1.3", amountCents: 1_190_000 },
-    { side: "C" as const, account: "32.1.2.1", amountCents: 9_690_000 },
-    { side: "D" as const, account: "32.1.2.1", amountCents: 9_690_000 },
-    { side: "C" as const, account: "43.1", amountCents: 9_690_000 },
+    { side: "D" as const, account: "75217", amountCents: 8_500_000 },
+    { side: "D" as const, account: "34513", amountCents: 1_190_000 },
+    { side: "C" as const, account: "32121", amountCents: 9_690_000 },
+    { side: "D" as const, account: "32121", amountCents: 9_690_000 },
+    { side: "C" as const, account: "43101", amountCents: 9_690_000 },
   ];
   it("soma saldos iniciais e movimentos e põe o saldo de um só lado", () => {
     const lines = trialBalance(opening, movements);
-    const bank = lines.find((l) => l.account === "43.1")!;
-    expect(bank).toEqual({ account: "43.1", debitCents: 0, creditCents: 9_690_000, debitBalanceCents: 0, creditBalanceCents: 9_190_000 });
-    const supplier = lines.find((l) => l.account === "32.1.2.1")!;
+    const bank = lines.find((l) => l.account === "43101")!;
+    expect(bank).toEqual({ account: "43101", debitCents: 0, creditCents: 9_690_000, debitBalanceCents: 0, creditBalanceCents: 9_190_000 });
+    const supplier = lines.find((l) => l.account === "32121")!;
     expect(supplier.debitBalanceCents + supplier.creditBalanceCents).toBe(0);
   });
   it("fica equilibrado quando as entradas estão equilibradas", () => {

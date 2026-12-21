@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmpresaData, useStore } from "@/features/dados/store";
-import { accountDepth, compareAccounts } from "@/features/dados/plano-pgc";
+import { PGC_CLASSES, accountDepth, compareAccounts, parentCode } from "@/features/dados/plano-pgc";
 import type { Account } from "@/features/dados/types";
 import { cn } from "@/lib/utils";
 
@@ -58,22 +58,22 @@ function EditAccountDialog({ account, empresaId, onClose }: { account: Account |
 
 function NewAccountDialog({ open, onOpenChange, accounts, empresaId }: { open: boolean; onOpenChange: (v: boolean) => void; accounts: Account[]; empresaId: string }) {
   const { addAccount } = useStore();
-  const parents = [...accounts].filter((a) => a.code.includes(".") || a.code.length === 2).sort((a, b) => compareAccounts(a.code, b.code));
-  const [parent, setParent] = useState("75.2");
-  const [suffix, setSuffix] = useState("");
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const parent = code.length >= 3 ? parentCode(code, accounts) : null;
   const parentAcc = accounts.find((a) => a.code === parent);
-  const code = `${parent}.${suffix}`;
+  const exists = accounts.some((a) => a.code === code);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^\d{1,3}$/.test(suffix)) return setError("Use 1 a 3 algarismos.");
-    if (accounts.some((a) => a.code === code)) return setError(`A conta ${code} já existe.`);
+    if (!/^\d{3,10}$/.test(code)) return setError("Use 3 a 10 algarismos, sem pontos, como no Primavera.");
+    if (exists) return setError(`A conta ${code} já existe.`);
+    if (!parentAcc) return setError("Não há conta-mãe para este código no plano.");
     if (!name.trim()) return setError("Indique a designação.");
-    addAccount(empresaId, { code, name: name.trim(), nature: parentAcc?.nature ?? "devedora", movement: true, custom: true });
-    toast.success(`Conta ${code} criada`, { description: name.trim() });
-    setSuffix("");
+    addAccount(empresaId, { code, name: name.trim(), nature: parentAcc.nature, movement: true, custom: true });
+    toast.success(`Conta ${code} criada`, { description: `${name.trim()} · em ${parentAcc.code} ${parentAcc.name}` });
+    setCode("");
     setName("");
     setError(null);
     onOpenChange(false);
@@ -85,38 +85,37 @@ function NewAccountDialog({ open, onOpenChange, accounts, empresaId }: { open: b
         <form onSubmit={submit} className="space-y-5">
           <DialogHeader>
             <DialogTitle className="text-[18px]">Nova subconta</DialogTitle>
-            <DialogDescription className="text-[15px]">Crie a subconta tal como existe no Primavera, para que os mapas usem os mesmos códigos.</DialogDescription>
+            <DialogDescription className="text-[15px]">Crie a subconta com o mesmo código que tem no Primavera, para que os mapas usem os mesmos códigos.</DialogDescription>
           </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="acc-parent">Conta-mãe</FieldLabel>
-            <Select value={parent} onValueChange={setParent}>
-              <SelectTrigger id="acc-parent" className="h-11 w-full text-[15px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper" className="max-h-72">
-                {parents.map((a) => (
-                  <SelectItem key={a.code} value={a.code}>
-                    <span className="w-16 text-neutral-500 tabular-nums">{a.code}</span>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <div className="grid grid-cols-[140px_1fr] gap-3">
+          <div className="grid grid-cols-[160px_1fr] gap-3">
             <Field data-invalid={!!error || undefined}>
               <FieldLabel htmlFor="acc-code">Código</FieldLabel>
-              <div className="flex h-11 items-center rounded-[10px] border border-neutral-300 bg-surface pl-3 text-[15px] focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
-                <span className="text-neutral-500 tabular-nums">{parent}.</span>
-                <input id="acc-code" value={suffix} onChange={(e) => setSuffix(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={3} className="w-full min-w-0 bg-transparent pr-3 tabular-nums outline-none" placeholder="34" />
-              </div>
+              <Input
+                id="acc-code"
+                value={code}
+                onChange={(e) => (setCode(e.target.value.replace(/\D/g, "").slice(0, 10)), setError(null))}
+                inputMode="numeric"
+                placeholder="75225"
+                className="tabular-nums"
+                aria-invalid={!!error || undefined}
+              />
             </Field>
             <Field>
               <FieldLabel htmlFor="acc-name">Designação</FieldLabel>
               <Input id="acc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Transportes de mercadorias" />
             </Field>
           </div>
-          {error ? <FieldError>{error}</FieldError> : <FieldDescription>Natureza herdada da conta-mãe: {parentAcc ? NATURE_LABEL[parentAcc.nature].toLowerCase() : "—"}.</FieldDescription>}
+          {error ? (
+            <FieldError>{error}</FieldError>
+          ) : (
+            <FieldDescription>
+              {exists
+                ? `A conta ${code} já existe.`
+                : parentAcc
+                  ? `Conta-mãe: ${parentAcc.code} ${parentAcc.name} · natureza ${NATURE_LABEL[parentAcc.nature].toLowerCase()}.`
+                  : "Escreva o código: a conta-mãe é encontrada no plano."}
+            </FieldDescription>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
@@ -152,11 +151,12 @@ export function PlanoContas() {
   const usage = new Map<string, number>();
   for (const d of docs) for (const c of new Set([d.mainAccount, d.vatAccount, d.partyAccount])) usage.set(c, (usage.get(c) ?? 0) + 1);
 
-  const classes = accounts.filter((a) => a.code.length === 1);
+  const classes = Object.entries(PGC_CLASSES).map(([code, name]) => ({ code, name }));
+  const codeSet = new Set(accounts.map((a) => a.code));
   const q = query.trim().toLowerCase();
   const rows = [...accounts]
     .sort((a, b) => compareAccounts(a.code, b.code))
-    .filter((a) => (klass === "todas" || a.code[0] === klass) && (!q || `${a.code} ${a.name}`.toLowerCase().includes(q)));
+    .filter((a) => (klass === "todas" || a.code[0] === klass) && (!q || (/^\d+$/.test(q) ? a.code.startsWith(q) : a.name.toLowerCase().includes(q))));
   const custom = accounts.filter((a) => a.custom).length;
 
   return (
@@ -164,8 +164,8 @@ export function PlanoContas() {
       <div className="intro flex items-start gap-3 rounded-[12px] border border-brand-100 bg-brand-50/60 px-4 py-3 text-[14px] text-brand-800">
         <HugeiconsIcon icon={InformationCircleIcon} size={18} className="mt-0.5 shrink-0" />
         <p>
-          Configuração padrão baseada no PGC angolano (Decreto n.º 82/01). Personalize-a para corresponder ao plano da empresa no Primavera: a classificação só
-          pode usar contas deste plano.
+          Plano de contas da empresa no Primavera (PGC angolano, Decreto n.º 82/01), com os mesmos códigos, sem pontos. A classificação só pode usar contas
+          de movimento deste plano. As designações estão como o Primavera as exporta, por vezes cortadas.
         </p>
       </div>
 
@@ -216,7 +216,7 @@ export function PlanoContas() {
                 <EmptyRow cols={6}>Nenhuma conta encontrada.</EmptyRow>
               ) : (
                 rows.map((a) => {
-                  const depth = accountDepth(a.code);
+                  const depth = accountDepth(a.code, codeSet);
                   return (
                     <tr key={a.code} className={cn(tr, depth === 0 && "bg-neutral-50/60", a.inactive && "text-neutral-400")}>
                       <td className={td}>
@@ -229,7 +229,7 @@ export function PlanoContas() {
                       <td className={td}>
                         {a.inactive ? <StatusPill tone="gray">Desactivada</StatusPill> : a.movement ? <span>Movimento</span> : <span className="text-neutral-500">Agregadora</span>}
                       </td>
-                      <td className={td}>{a.custom ? <StatusPill tone="blue">Personalizada</StatusPill> : <span className="text-neutral-500">PGC</span>}</td>
+                      <td className={td}>{a.custom ? <StatusPill tone="blue">Personalizada</StatusPill> : <span className="text-neutral-500">Primavera</span>}</td>
                       <td className={cn(td, "text-right tabular-nums")}>{usage.get(a.code) ?? <span className="text-neutral-300">—</span>}</td>
                       <td className={cn(td, "text-right")}>
                         <span className="inline-flex gap-1">

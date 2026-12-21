@@ -193,8 +193,8 @@ export function MeiosFixos() {
   const recon = balancete
     ? (() => {
         const bal = (pred: (c: string) => boolean) => balancete.lines.filter((l) => pred(l.account)).reduce((a, l) => a + l.debitCents - l.creditCents, 0);
-        const costBal = bal((c) => c.startsWith("11."));
-        const accBal = -bal((c) => c.startsWith("18."));
+        const costBal = bal((c) => c.startsWith("11"));
+        const accBal = -bal((c) => c.startsWith("18"));
         const costMap = inUse.filter((a) => a.acquisitionDate <= balancete.referenceDate).reduce((a, x) => a + x.costCents, 0);
         const accMap = inUse.reduce((a, x) => a + accumulatedUntil(x.costCents, x.acquisitionDate, x.usefulLifeYears, balancete.referenceDate), 0);
         return { costBal, accBal, costMap, accMap, date: balancete.referenceDate };

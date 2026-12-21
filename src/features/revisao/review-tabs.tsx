@@ -21,11 +21,12 @@ import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmpresaData, useStore } from "@/features/dados/store";
 import { IVA_REGIME_LABEL } from "@/features/empresas/data";
 import { CONFIDENCE_LOW, FIELD_LABEL, accountLabel, docAmounts, entryFor, partyLabel, vatDeductible } from "@/features/dados/derive";
-import { PGC_DEFAULT, effectiveJournalDoc, parentCode } from "@/features/dados/plano-pgc";
+import { effectiveJournalDoc, parentCode } from "@/features/dados/plano-pgc";
+import { AccountPicker } from "./account-picker";
 import type { Account, Doc, FieldKey, HistoryEntry, Journal } from "@/features/dados/types";
 import { ConfidenceChip, VALIDATION_STYLE } from "@/features/dados/ui";
 import { totals } from "@/lib/rules/entries";
@@ -173,50 +174,6 @@ export function FieldsTab({ doc, active, onActive }: { doc: Doc; active: FieldKe
 /* Classificação                                                       */
 /* ------------------------------------------------------------------ */
 
-const CLASS_NAME = Object.fromEntries(PGC_DEFAULT.filter((a) => a.code.length === 1).map((a) => [a.code, a.name]));
-
-function AccountSelect({
-  id,
-  value,
-  accounts,
-  onChange,
-  classes,
-}: {
-  id: string;
-  value: string;
-  accounts: Account[];
-  onChange: (v: string) => void;
-  classes?: string[];
-}) {
-  const movement = accounts.filter((a) => a.movement && (!a.inactive || a.code === value) && (!classes || classes.includes(a.code[0])));
-  const groups = [...new Set(movement.map((a) => a.code[0]))];
-  const exists = movement.some((a) => a.code === value);
-  return (
-    <Select value={exists ? value : undefined} onValueChange={onChange}>
-      <SelectTrigger id={id} className={cn("h-11 w-full text-[15px]", !exists && "border-amber-400 bg-amber-50/40")}>
-        <SelectValue placeholder={`${value} — não existe no plano`} />
-      </SelectTrigger>
-      <SelectContent position="popper" className="max-h-80">
-        {groups.map((g) => (
-          <SelectGroup key={g}>
-            <SelectLabel>
-              Classe {g} · {CLASS_NAME[g]}
-            </SelectLabel>
-            {movement
-              .filter((a) => a.code[0] === g)
-              .map((a) => (
-                <SelectItem key={a.code} value={a.code}>
-                  <span className="w-20 shrink-0 text-neutral-500 tabular-nums">{a.code}</span>
-                  {a.name}
-                </SelectItem>
-              ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accounts: Account[]; journals: Journal[] }) {
   const { updateClassification, addAccount, decideAsset } = useStore();
   const { ctxFor } = useEmpresaData();
@@ -249,7 +206,7 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
               O lançamento fica em revisão até escolher uma conta existente
               {doc.newSubaccount ? " ou criar a subconta sugerida." : "."}
             </p>
-            {doc.newSubaccount && parentCode(doc.mainAccount) === doc.newSubaccount.parent && (
+            {doc.newSubaccount && parentCode(doc.mainAccount, accounts) === doc.newSubaccount.parent && (
               <Button size="sm" variant="outline" className="mt-2.5 bg-surface" onClick={createSub}>
                 <HugeiconsIcon icon={PlusSignIcon} size={15} />
                 Criar subconta {doc.mainAccount} — {doc.newSubaccount.name}
@@ -319,21 +276,21 @@ export function ClassificationTab({ doc, accounts, journals }: { doc: Doc; accou
           <label htmlFor="cls-main" className={label}>
             {isCompra ? "Conta de custo ou activo" : "Conta de proveito"}
           </label>
-          <AccountSelect id="cls-main" value={doc.mainAccount} accounts={accounts} classes={isCompra ? ["1", "2", "7"] : ["6"]} onChange={(v) => updateClassification(doc.id, { mainAccount: v })} />
+          <AccountPicker id="cls-main" value={doc.mainAccount} accounts={accounts} classes={isCompra ? ["1", "2", "7"] : ["6"]} onChange={(v) => updateClassification(doc.id, { mainAccount: v })} />
         </div>
         {(!isCompra || deductible) && (
           <div>
             <label htmlFor="cls-vat" className={label}>
               {isCompra ? "IVA suportado" : "IVA liquidado"}
             </label>
-            <AccountSelect id="cls-vat" value={doc.vatAccount} accounts={accounts} classes={["3"]} onChange={(v) => updateClassification(doc.id, { vatAccount: v })} />
+            <AccountPicker id="cls-vat" value={doc.vatAccount} accounts={accounts} classes={["3"]} onChange={(v) => updateClassification(doc.id, { vatAccount: v })} />
           </div>
         )}
         <div>
           <label htmlFor="cls-party" className={label}>
             {isCompra ? "Fornecedor" : "Cliente"}
           </label>
-          <AccountSelect id="cls-party" value={doc.partyAccount} accounts={accounts} classes={["3", "4"]} onChange={(v) => updateClassification(doc.id, { partyAccount: v })} />
+          <AccountPicker id="cls-party" value={doc.partyAccount} accounts={accounts} classes={["3", "4"]} onChange={(v) => updateClassification(doc.id, { partyAccount: v })} />
         </div>
       </div>
 

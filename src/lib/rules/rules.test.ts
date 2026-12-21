@@ -31,21 +31,21 @@ describe("money", () => {
 });
 
 describe("entries", () => {
-  const c = { journal: "1", mainAccount: "75.2.17", vatAccount: "34.5.1.3", partyAccount: "32.1.2.1" };
+  const c = { journal: "1", mainAccount: "75217", vatAccount: "34513", partyAccount: "32121" };
   it("compra de material de escritório (exemplo do CLAUDE.md)", () => {
     const lines = buildEntry("compras", c, 8_500_000, 1_190_000);
     expect(lines).toEqual([
-      { side: "D", account: "75.2.17", amountCents: 8_500_000 },
-      { side: "D", account: "34.5.1.3", amountCents: 1_190_000 },
-      { side: "C", account: "32.1.2.1", amountCents: 9_690_000 },
+      { side: "D", account: "75217", amountCents: 8_500_000 },
+      { side: "D", account: "34513", amountCents: 1_190_000 },
+      { side: "C", account: "32121", amountCents: 9_690_000 },
     ]);
     expect(isBalanced(lines)).toBe(true);
   });
   it("sem direito à dedução: o IVA integra o custo", () => {
     const lines = buildEntry("compras", c, 8_500_000, 1_190_000, { vatDeductible: false });
     expect(lines).toEqual([
-      { side: "D", account: "75.2.17", amountCents: 9_690_000 },
-      { side: "C", account: "32.1.2.1", amountCents: 9_690_000 },
+      { side: "D", account: "75217", amountCents: 9_690_000 },
+      { side: "C", account: "32121", amountCents: 9_690_000 },
     ]);
     expect(isBalanced(lines)).toBe(true);
   });
@@ -116,7 +116,7 @@ describe("validation", () => {
     total: "96 900,00",
     period: { start: "2026-11-01", end: "2026-11-30" },
     ivaRegime: "geral",
-    entry: buildEntry("compras", { journal: "1", mainAccount: "75.2.17", vatAccount: "34.5.1.3", partyAccount: "32.1.2.1" }, 8_500_000, 1_190_000),
+    entry: buildEntry("compras", { journal: "1", mainAccount: "75217", vatAccount: "34513", partyAccount: "32121" }, 8_500_000, 1_190_000),
     accountExists: () => true,
   };
 
@@ -136,7 +136,7 @@ describe("validation", () => {
     expect(overallStatus(validateDocument({ ...base, docType: "Proforma" }))).toBe("nao_conforme");
   });
   it("conta inexistente requer revisão", () => {
-    const res = validateDocument({ ...base, accountExists: (c) => c !== "75.2.17" });
+    const res = validateDocument({ ...base, accountExists: (c) => c !== "75217" });
     expect(res.find((r) => r.code === "C01")?.status).toBe("requer_revisao");
   });
   it("NIF: colectiva e singular", () => {

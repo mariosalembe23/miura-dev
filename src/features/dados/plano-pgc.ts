@@ -1,88 +1,74 @@
 /**
- * Configuração padrão do plano de contas e diários, baseada no PGC angolano (Decreto n.º 82/01).
- * EXEMPLO para a demonstração: os códigos das subcontas (sobretudo 75.2.x) devem ser
- * confirmados contra o plano da empresa no Primavera antes do piloto.
+ * Configuração padrão do plano de contas e diários.
+ * O plano é o da empresa no Primavera (PGC angolano, Decreto n.º 82/01), com os códigos sem pontos
+ * como no Primavera: 75217 = 75.2.17 Material de escritório.
  */
+import type { AccountNature } from "@/lib/rules/balancete";
 import type { Account, Journal } from "./types";
+import { PLANO_PRIMAVERA } from "./plano-primavera";
 
-const a = (code: string, name: string, nature: Account["nature"], movement = true): Account => ({ code, name, nature, movement });
+/** Classes do PGC (não existem como contas no Primavera; servem para agrupar). */
+export const PGC_CLASSES: Record<string, string> = {
+  "1": "Meios fixos e investimentos",
+  "2": "Existências",
+  "3": "Terceiros",
+  "4": "Meios monetários",
+  "5": "Capital e reservas",
+  "6": "Proveitos e ganhos por natureza",
+  "7": "Custos e perdas por natureza",
+  "8": "Resultados",
+};
 
-export const PGC_DEFAULT: Account[] = [
-  a("1", "Meios fixos e investimentos", "devedora", false),
-  a("11", "Imobilizações corpóreas", "devedora", false),
-  a("11.2", "Edifícios e outras construções", "devedora"),
-  a("11.3", "Equipamento básico", "devedora"),
-  a("11.4", "Equipamento de carga e transporte", "devedora"),
-  a("11.5", "Equipamento administrativo", "devedora"),
-  a("11.9", "Outras imobilizações corpóreas", "devedora"),
-  a("18", "Amortizações acumuladas", "credora", false),
-  a("18.1", "Amortizações acumuladas — imobilizações corpóreas", "credora"),
+/**
+ * Natureza do saldo. O Primavera não a exporta: é deduzida da conta de razão (2 algarismos) segundo o PGC.
+ * Quando o saldo pode ser devedor ou credor fica "mista" e a verificação da natureza não se aplica.
+ * Confirmar com o contabilista.
+ */
+const CREDORAS = new Set(["18", "19", "29", "32", "33", "38", "39", "49", "51", "53", "54", "55", "56", "57", "58", "59"]);
+const MISTAS = new Set(["34", "35", "36", "37", "46", "47", "48", "64"]);
+export function natureOf(code: string): AccountNature {
+  const razao = code.slice(0, 2);
+  if (CREDORAS.has(razao)) return "credora";
+  if (MISTAS.has(razao)) return "mista";
+  const cls = code[0];
+  if (cls === "6") return "credora";
+  if (cls === "8") return "mista";
+  return "devedora";
+}
 
-  a("2", "Existências", "devedora", false),
-  a("21", "Compras", "devedora", false),
-  a("21.2", "Compras — mercadorias", "devedora"),
-  a("26", "Mercadorias", "devedora"),
+const codes = new Set(PLANO_PRIMAVERA.map(([c]) => c));
+const hasChildren = (code: string) => PLANO_PRIMAVERA.some(([c]) => c !== code && c.startsWith(code));
 
-  a("3", "Terceiros", "mista", false),
-  a("31", "Clientes", "devedora", false),
-  a("31.1", "Clientes correntes", "devedora", false),
-  a("31.1.2", "Clientes correntes — não grupo", "devedora", false),
-  a("31.1.2.1", "Clientes correntes — não grupo — nacionais", "devedora"),
-  a("32", "Fornecedores", "credora", false),
-  a("32.1", "Fornecedores correntes", "credora", false),
-  a("32.1.2", "Fornecedores correntes — não grupo", "credora", false),
-  a("32.1.2.1", "Fornecedores correntes — não grupo — nacionais", "credora"),
-  a("34", "Estado", "mista", false),
-  a("34.5", "Imposto sobre o valor acrescentado (IVA)", "mista", false),
-  a("34.5.1", "IVA suportado", "devedora", false),
-  a("34.5.1.1", "IVA suportado — existências", "devedora"),
-  a("34.5.1.2", "IVA suportado — meios fixos", "devedora"),
-  a("34.5.1.3", "IVA suportado — outros bens e serviços", "devedora"),
-  a("34.5.2", "IVA dedutível", "devedora"),
-  a("34.5.3", "IVA liquidado", "credora", false),
-  a("34.5.3.1", "IVA liquidado — operações gerais", "credora"),
-  a("37", "Outros valores a receber e a pagar", "mista", false),
-  a("37.1", "Fornecedores de imobilizado", "credora"),
+/**
+ * Contas de movimento: as de tipo M e as integradoras que ficaram sem subcontas depois de limpar
+ * o plano (ex.: 32121 Fornecedores nacionais, cujas subcontas por fornecedor foram eliminadas).
+ */
+export const PGC_DEFAULT: Account[] = PLANO_PRIMAVERA.map(([code, name, type]) => ({
+  code,
+  name,
+  nature: natureOf(code),
+  movement: type === "M" || (type !== "R" && !hasChildren(code)),
+}));
 
-  a("4", "Meios monetários", "devedora", false),
-  a("43", "Depósitos à ordem", "devedora", false),
-  a("43.1", "Depósitos à ordem — moeda nacional", "devedora"),
-  a("45", "Caixa", "devedora", false),
-  a("45.1", "Caixa — fundo fixo", "devedora"),
+/** Conta-mãe: o maior prefixo que existe no plano ("75211" → "752"); `null` nas contas de razão. */
+export function parentCode(code: string, plan: { code: string }[] | Set<string> = codes): string | null {
+  const set = plan instanceof Set ? plan : new Set(plan.map((a) => a.code));
+  for (let n = code.length - 1; n >= 2; n--) if (set.has(code.slice(0, n))) return code.slice(0, n);
+  return null;
+}
 
-  a("5", "Capital e reservas", "credora", false),
-  a("51", "Capital", "credora"),
-  a("55", "Reservas legais", "credora"),
+/** Profundidade na árvore: razão (2 algarismos) → 0, cada conta-mãe acima soma 1. */
+export function accountDepth(code: string, plan: { code: string }[] | Set<string> = codes): number {
+  const set = plan instanceof Set ? plan : new Set(plan.map((a) => a.code));
+  let depth = 0;
+  for (let p = parentCode(code, set); p; p = parentCode(p, set)) depth++;
+  return depth;
+}
 
-  a("6", "Proveitos e ganhos por natureza", "credora", false),
-  a("61", "Vendas", "credora", false),
-  a("61.3", "Vendas — mercadorias", "credora"),
-  a("62", "Prestações de serviços", "credora", false),
-  a("62.1", "Prestações de serviços — serviço principal", "credora"),
-
-  a("7", "Custos e perdas por natureza", "devedora", false),
-  a("71", "Custo das existências vendidas", "devedora"),
-  a("72", "Custos com o pessoal", "devedora"),
-  a("73", "Amortizações do exercício", "devedora", false),
-  a("73.2", "Amortizações — imobilizações corpóreas", "devedora"),
-  a("75", "Outros custos e perdas operacionais", "devedora", false),
-  a("75.2", "Fornecimentos e serviços de terceiros", "devedora", false),
-  a("75.2.11", "Água", "devedora"),
-  a("75.2.12", "Electricidade", "devedora"),
-  a("75.2.13", "Combustíveis e outros fluidos", "devedora"),
-  a("75.2.17", "Material de escritório", "devedora"),
-  a("75.2.19", "Comunicação", "devedora"),
-  a("75.2.20", "Rendas e alugueres", "devedora"),
-  a("75.2.24", "Conservação e reparação", "devedora"),
-  a("75.2.26", "Limpeza, higiene e conforto", "devedora"),
-  a("75.2.30", "Publicidade e propaganda", "devedora"),
-  a("75.2.33", "Deslocações e estadas", "devedora"),
-  a("75.2.39", "Outros fornecimentos e serviços", "devedora"),
-
-  a("8", "Resultados", "mista", false),
-  a("81", "Resultados transitados", "mista"),
-  a("88", "Resultado líquido do exercício", "mista"),
-];
+/** Ordem do Primavera: pelo código, algarismo a algarismo ("752" < "75211" < "752131" < "75214"). */
+export function compareAccounts(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 /**
  * Diários e tipos de documento do Primavera (Professional V10, AKZ), a partir da captura enviada
@@ -132,31 +118,4 @@ export function effectiveJournalDoc(journals: Journal[], journal: string, chosen
   if (chosen && docs.some((d) => d.code === chosen)) return chosen;
   const active = docs.filter((d) => !d.inactive);
   return active.length === 1 ? active[0].code : null;
-}
-
-/** Profundidade na árvore: "7" → 0, "75" → 1, "75.2" → 2, "75.2.17" → 3. */
-export function accountDepth(code: string): number {
-  const dots = code.split(".").length - 1;
-  return dots > 0 ? 1 + dots : code.length - 1;
-}
-
-/** Ordem do plano: classe, depois cada nível numericamente ("75.2.9" antes de "75.2.17"). */
-export function compareAccounts(a: string, b: string): number {
-  const sa = a.split(".");
-  const sb = b.split(".");
-  if (sa[0] !== sb[0]) return sa[0] < sb[0] ? -1 : 1;
-  for (let i = 1; i < Math.max(sa.length, sb.length); i++) {
-    if (sa[i] === undefined) return -1;
-    if (sb[i] === undefined) return 1;
-    const d = Number(sa[i]) - Number(sb[i]);
-    if (d) return d;
-  }
-  return 0;
-}
-
-/** Conta-mãe: "75.2.17" → "75.2"; "75" → "7"; "7" → null. */
-export function parentCode(code: string): string | null {
-  if (code.includes(".")) return code.slice(0, code.lastIndexOf("."));
-  if (code.length > 1) return code.slice(0, -1);
-  return null;
 }
